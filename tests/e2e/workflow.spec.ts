@@ -29,7 +29,6 @@ const count = (page: Page) => page.getByTestId('project-count').locator('visible
 test('a judge can go from a pasted message to a copied brief without help', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'A vague one' }).click();
-  await page.getByRole('button', { name: 'Review this message' }).click();
 
   await expect(page.getByRole('heading', { name: 'Don’t give a price yet' })).toBeFocused();
   await expect(group(page, 'confirmed')).toHaveCount(2);
@@ -42,10 +41,12 @@ test('a judge can go from a pasted message to a copied brief without help', asyn
   expect(await copied(page)).toContain('1. You wrote “quickly”. When do you need it live?\n   a) Within 1 week');
 
   await page.getByRole('button', { name: 'In 2 to 3 weeks' }).click();
-  await expect(count(page)).toHaveText('81'); // the next biggest question takes its place
-  await page.getByRole('button', { name: 'Order cakes online' }).click();
-  await page.getByRole('button', { name: 'Clean and minimal' }).click();
   await expect(count(page)).toHaveText('27');
+  await expect(page.locator('#brief [data-line="launch_date"]')).toHaveAttribute('data-source', 'answer');
+  await page.getByRole('button', { name: 'Order cakes online' }).click();
+  await expect(count(page)).toHaveText('9');
+  await page.getByRole('button', { name: 'Clean and minimal' }).click();
+  await expect(count(page)).toHaveText('3');
   await expect(page.getByRole('heading', { name: 'Nearly ready to price' })).toBeVisible();
 
   const launch = page.locator('#brief [data-line="launch_date"]');
@@ -60,6 +61,38 @@ test('a judge can go from a pasted message to a copied brief without help', asyn
   expect(brief).toContain('- Launch date: In 2 to 3 weeks');
   expect(brief).toContain('- Budget: To be confirmed');
   expect(brief).not.toContain('delivery');
+});
+
+test('the example on the home page counts down from 81 to 1', async ({ page }) => {
+  await page.goto('/');
+  const demo = page.getByRole('region', { name: 'Example you can try' });
+  for (const [choice, left] of [['In about a month', '27'], ['Order or book online', '9'], ['Bold and colourful', '3'], ['I will send everything', '1']] as const) {
+    await demo.getByRole('button', { name: choice }).click();
+    await expect(demo.getByTestId('hero-count')).toHaveText(left);
+  }
+  await expect(demo).toContainText('Launch date: In about a month');
+  await demo.getByRole('button', { name: 'Start again' }).click();
+  await expect(demo.getByTestId('hero-count')).toHaveText('81');
+});
+
+test('nobody can lie past the check', async ({ page }) => {
+  await page.goto('/how-it-works#try');
+  const panel = page.locator('#try');
+  const stamp = panel.getByTestId('stamp');
+  for (const [lie, result] of [['Invent a feature', 'Blocked'], ['Add a deadline', 'Blocked'], ['Hide the “don’t”', 'Blocked'], ['Call “modern” clear', 'Unclear'], ['Tell the truth', 'Confirmed']] as const) {
+    await panel.getByRole('button', { name: lie }).click();
+    await expect(stamp).toHaveText(result);
+  }
+  await panel.getByRole('button', { name: 'Borrow a real quote' }).click();
+  await expect(panel).toContainText('In the brief: 5 pages, “5 pages”');
+  await panel.getByRole('button', { name: 'Cut the budget short' }).click();
+  await expect(panel).toContainText('In the brief: Budget, “Budget is 2 lakh”');
+
+  await panel.getByLabel('You claim they asked for').fill('Launch tomorrow');
+  await panel.getByLabel('What kind of point is it?').selectOption('The deadline');
+  await panel.getByLabel('Your proof, in the client’s words').fill('5 pages');
+  await expect(stamp).toHaveText('Blocked');
+  await expect(panel).toContainText('say nothing about a date');
 });
 
 test('shows which AI suggestions were blocked, and keeps them out of the review', async ({ page }) => {

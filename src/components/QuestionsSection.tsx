@@ -26,13 +26,13 @@ export function QuestionsSection({ review, changes, onAnswer }: QuestionsSection
   return (
     <section id="questions" aria-labelledby="questions-title">
       <h2 id="questions-title" className="text-xl sm:text-2xl">2. Ask the client</h2>
-      <p className="mt-2">Copy the questions into your chat. When the client replies, click their answer here and the brief updates.</p>
-      <div className="mt-4 flex flex-wrap gap-3">
+      <p className="mt-2">Send these in your chat. When the client replies, click the answer and watch the brief change.</p>
+      <div className="mt-3 flex flex-wrap gap-3">
         {open.length > 0
           ? <CopyButton look="main" text={questionsAsMessage(open)}>{open.length === 1 ? 'Copy the question as a message' : `Copy all ${open.length} questions as a message`}</CopyButton>
           : <p className="rounded-lg bg-leaf-wash px-4 py-3 font-semibold text-leaf-deep">Nothing is left to ask.</p>}
       </div>
-      <div className="mt-6 space-y-7">
+      <div className="mt-5 space-y-6">
         {(Object.keys(PRIORITY_NAMES) as Priority[]).map((priority) => {
           const questions = shown.filter((question) => question.priority === priority);
           if (questions.length === 0) return null;

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { FoolTheCheck } from '@/components/FoolTheCheck';
 import { DAYS_KEPT } from '@/lib/server/briefStore';
 
 export const metadata: Metadata = { title: 'How it works' };
@@ -7,14 +8,15 @@ export const metadata: Metadata = { title: 'How it works' };
 const STEPS = [
   { title: 'The AI reads', text: 'Google’s Gemini lists what the client said, and must copy the exact words that prove each point.' },
   { title: 'Code checks', text: 'Our own code looks for every quote in the message. If the words are not there, the point is blocked. You can see what was blocked.' },
-  { title: 'Code decides the label', text: 'A point is Confirmed only if its quote is real, has no vague word like “modern” or “ASAP”, and names a real number or date where one is needed.' },
+  { title: 'Code decides the label', text: 'A point is Confirmed only if its quote is real, fits the point it is used for, has no vague word like “modern” or “ASAP”, and names a real number or date where one is needed.' },
   { title: 'A checklist finds the gaps', text: 'Each type of project has decisions nobody can skip, such as the launch date and who sends the photos. Anything the client never mentioned becomes Missing.' },
   { title: 'You ask and the brief updates', text: 'Open points stay “To be confirmed” until the client answers or you write the answer in yourself.' },
 ];
 
 export default function HowItWorksPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-16">
+    <>
+    <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-16">
       <h1 className="text-3xl sm:text-4xl">AI reads. Code decides.</h1>
       <p className="mt-5 text-xl">A guess that looks like a fact is what ruins projects. So the AI never gets the last word here.</p>
       <ol className="mt-10 space-y-6">
@@ -27,7 +29,10 @@ export default function HowItWorksPage() {
       </ol>
       <p className="mt-8 rounded-xl bg-white p-5"><strong>If the AI is busy or offline,</strong> BriefReady still works. Built-in rules read the message instead, and the page tells you so. The same checks apply.</p>
 
-      <h2 className="mt-14 text-2xl">What it can get wrong</h2>
+    </div>
+    <FoolTheCheck />
+    <div className="mx-auto max-w-3xl px-4 pb-16 sm:px-6">
+      <h2 className="text-2xl">What it can get wrong</h2>
       <ul className="mt-4 list-disc space-y-2 pl-6">
         <li>A quote can be real and still be misread. That is why the client’s words always sit next to each point, and you can correct any label.</li>
         <li>The built-in rules know common English and some Hinglish. They miss unusual wording that the AI would catch.</li>
@@ -46,5 +51,6 @@ export default function HowItWorksPage() {
       </ul>
       <Link href="/" className="button-main mt-12">Review a message</Link>
     </div>
+    </>
   );
 }

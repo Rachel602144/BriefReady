@@ -19,7 +19,8 @@ interface CheckedSuggestions {
   blocked: BlockedSuggestion[];
 }
 
-function checkAll(message: string, suggested: SuggestedPoint[], foundBy: 'ai' | 'rules', ignored: QuoteSpan[]): CheckedSuggestions {
+/** Runs the evidence check on every suggestion, and refuses text that gives orders to the AI. */
+export function checkAll(message: string, suggested: SuggestedPoint[], foundBy: 'ai' | 'rules', ignored: QuoteSpan[]): CheckedSuggestions {
   const accepted: CheckedPoint[] = [];
   const blocked: BlockedSuggestion[] = [];
   for (const suggestion of suggested) {

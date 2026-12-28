@@ -34,7 +34,11 @@ Everything after the readers is plain code with no randomness: the same input al
 6. The quote does not mislead by leaving words out (`quoteMeaning.ts`). "budget 10" grows to "budget 10 lakh", "maybe a blog" is a wish, and "our wedding is on 14 February" is not a deadline.
 7. It does not follow text that gives orders to the AI (`instructionGuard.ts`).
 
-If rule 1, 2 or 3 fails, the point is blocked. If a later one fails, it is Unclear, with the reason.
+8. The quote is about the right thing (`claimCheck.ts`). "5 pages" cannot prove a deadline or a budget. And if the AI names a point "Home delivery" but quotes "5 pages", the name is thrown away and the client's words are used instead.
+
+If rule 1, 2 or 3 fails, or a quote is about something else, the point is blocked. If another one fails, it is Unclear, with the reason. A name that the quote does not back is replaced, never trusted.
+
+The panel "Be the AI. Try to lie." (`FoolTheCheck.tsx`) runs this same function in the browser.
 
 **What this cannot do:** it proves that the client wrote the words. It cannot fully prove that the AI gave them the right label.
 
@@ -54,7 +58,7 @@ A saved brief has three parts that never mix:
 
 The brief is worked out from `review` and `changes` each time (`buildBrief.ts`). So an edit can never overwrite what the client said, and every line can say where its words came from: the client's words, the client's answer, or an edit.
 
-The "81" is counted the same way: the biggest open questions, up to four, with three likely answers each. 3 × 3 × 3 × 3 = 81.
+The "81" comes from the four biggest questions the message left open, with three likely answers each. 3 × 3 × 3 × 3 = 81. The four are fixed when the message is read, so each answer to one of them divides the count by three.
 
 ## API
 

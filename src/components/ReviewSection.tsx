@@ -5,9 +5,9 @@ import type { BriefChanges } from '@/lib/brief/changes';
 import type { PointCategory, PointStatus, Review, ReviewPoint } from '@/lib/review/types';
 
 const GROUPS: { status: PointStatus; title: string; explanation: string; pill: string }[] = [
-  { status: 'confirmed', title: 'Confirmed', explanation: 'The client wrote this, and it is specific enough to build.', pill: 'bg-sky-wash text-sky-deep border-sky-deep' },
-  { status: 'unclear', title: 'Unclear', explanation: 'The client wrote this, but it can mean different things.', pill: 'bg-amber-wash text-amber-deep border-amber-deep border-dotted' },
-  { status: 'missing', title: 'Missing', explanation: 'The client never said this, and you need it before you start.', pill: 'bg-rose-wash text-rose-deep border-rose-deep border-dashed' },
+  { status: 'confirmed', title: 'Confirmed', explanation: 'The client wrote this, and it is specific enough to build.', pill: 'bg-sky text-navy' },
+  { status: 'unclear', title: 'Unclear', explanation: 'The client wrote this, but it can mean different things.', pill: 'bg-amber text-navy' },
+  { status: 'missing', title: 'Missing', explanation: 'The client never said this, and you need it before you start.', pill: 'bg-rose text-navy' },
 ];
 const CATEGORY_NAMES: Record<PointCategory, string> = { deliverables: 'Deliverable', features: 'Feature', constraints: 'Constraint', dates: 'Date', responsibilities: 'Responsibility' };
 
@@ -44,23 +44,27 @@ export function ReviewSection({ review, changes, activePointId, onShowQuote, onC
           </ul>
         </div>
       )}
-      <div className="mt-5 space-y-7">
+      <div className="mt-5 grid items-start gap-x-5 gap-y-7 lg:grid-cols-3">
         {GROUPS.map((group) => {
           const points = review.points.filter((point) => point.status === group.status);
-          if (points.length === 0) return null;
           const answered = points.filter((point) => answerFor(point, review, changes)).length;
           return (
-            <div key={group.status}>
-              <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span className={`rounded-md border-2 px-2.5 py-0.5 font-bold ${group.pill}`}>{group.title}, {points.length}</span>
-                <span className="text-[0.9375rem] font-normal text-soft">{group.explanation}</span>
-                {answered > 0 && <span className="text-[0.9375rem] font-semibold text-leaf-deep">{answered === points.length ? 'All answered.' : `${answered} answered.`}</span>}
-              </h3>
-              <ul className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-white">
-                {points.map((point) => (
-                  <PointRow key={point.id} point={point} correction={changes.corrections[point.id]} answer={answerFor(point, review, changes)} isActive={activePointId === point.id} onShowQuote={onShowQuote} onCorrect={onCorrect} />
-                ))}
-              </ul>
+            <div key={group.status} className="overflow-hidden rounded-xl border border-line bg-white">
+              <div className={`flex items-baseline justify-between gap-3 px-4 py-2.5 ${group.pill}`}>
+                <h3 className="font-display text-lg">{group.title}</h3>
+                <span className="font-display text-lg tabular-nums">{points.length}<span className="sr-only"> {points.length === 1 ? 'point' : 'points'}</span></span>
+              </div>
+              <p className="border-b border-line px-4 py-2.5 text-[0.9375rem] text-soft">
+                {group.explanation}
+                {answered > 0 && <strong className="text-leaf-deep"> {answered === points.length ? 'All answered.' : `${answered} answered.`}</strong>}
+              </p>
+              {points.length === 0 ? <p className="px-4 py-3.5">Nothing here.</p> : (
+                <ul className="divide-y divide-line">
+                  {points.map((point) => (
+                    <PointRow key={point.id} point={point} correction={changes.corrections[point.id]} answer={answerFor(point, review, changes)} isActive={activePointId === point.id} onShowQuote={onShowQuote} onCorrect={onCorrect} />
+                  ))}
+                </ul>
+              )}
             </div>
           );
         })}
@@ -81,12 +85,12 @@ interface PointRowProps {
 function PointRow({ point, correction, answer, isActive, onShowQuote, onCorrect }: PointRowProps) {
   const corrected = correction && { confirmed: 'You marked this as clear.', unclear: 'You marked this as unclear.', removed: 'You left this out.' }[correction];
   return (
-    <li id={`point-${point.id}`} data-status={point.status} className={`scroll-mt-24 px-4 py-3.5 sm:px-5 ${isActive ? 'just-shown bg-[#f4f8ff]' : ''}`}>
-      <div className="grid gap-x-6 gap-y-1 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]">
-        <div>
-          <p className={`font-bold ${correction === 'removed' ? 'line-through' : ''}`}>{point.label}</p>
-          <p className="text-[0.9375rem] text-soft">{CATEGORY_NAMES[point.category]}</p>
-        </div>
+    <li id={`point-${point.id}`} data-status={point.status} className={`scroll-mt-24 px-4 py-3 ${isActive ? 'just-shown bg-[#f4f8ff]' : ''}`}>
+      <div>
+        <p className="flex items-baseline justify-between gap-3">
+          <span className={`font-bold [overflow-wrap:anywhere] ${correction === 'removed' ? 'line-through' : ''}`}>{point.label}</span>
+          <span className="shrink-0 text-[0.9375rem] text-soft">{CATEGORY_NAMES[point.category]}</span>
+        </p>
         <div>
           {point.quotes.length > 0 && (
             <button type="button" onClick={() => onShowQuote(point.id)} className="py-0.5 text-left text-lg [overflow-wrap:anywhere] hover:underline" aria-label={`Show ${point.quotes.map((quote) => `“${quote.text}”`).join(' and ')} in the message`}>
@@ -95,9 +99,9 @@ function PointRow({ point, correction, answer, isActive, onShowQuote, onCorrect 
               ))}
             </button>
           )}
-          {point.reason && <p className="text-ink">{point.status === 'missing' && <span className="font-semibold">If you guess: </span>}{point.reason}</p>}
+          {point.reason && <p className="text-[0.9375rem]">{point.status === 'missing' && <span className="font-semibold">If you guess: </span>}{point.reason}</p>}
           {answer && <p className="mt-1 font-semibold text-leaf-deep [overflow-wrap:anywhere]">Client answered: {answer}</p>}
-          <p className="mt-1 flex flex-wrap items-center gap-x-4">
+          <p className="mt-0.5 -ml-1 flex flex-wrap items-center gap-x-4">
             {corrected ? (
               <>
                 <span className="text-[0.9375rem] font-semibold">{corrected}</span>

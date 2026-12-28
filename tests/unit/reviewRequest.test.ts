@@ -55,3 +55,12 @@ describe('messages the rules were not written for', () => {
     for (const words of test.neverConfirmed ?? []) expect(differences({ ...test, confirmed: [], unclear: [], open: [], conflict: undefined, hasInstructionAttempt: false, projectType: review.projectType }, review), words).toEqual([]);
   });
 });
+
+describe('questions about an estimate', () => {
+  it('builds on the number the client gave', () => {
+    const { questions } = reviewRequest('App for our gym. Budget is around 80k.', null);
+    const budget = questions.find((question) => question.pointId === 'budget')!;
+    expect(budget.question).toBe('You wrote “Budget is around 80k”. Is that the most you can spend?');
+    expect(budget.choices).toHaveLength(3);
+  });
+});

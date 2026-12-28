@@ -1,3 +1,4 @@
+import { honestLabel, quoteOffTopic } from './claimCheck';
 import { clauseAround, findQuote, isNegated, numbersIn, spanAt } from './quotes';
 import { findHedge, HEDGED_REASON, isProbablyAnotherAmount, otherDateMeaning, withWholeNumbers } from './quoteMeaning';
 import { TOPIC_CATEGORY } from './topics';
@@ -11,6 +12,9 @@ import { findVagueWords } from './vagueWords';
  * This is plain code. It gives the same answer for the same input, and nothing a client writes
  * and nothing the AI returns can skip it.
  */
+
+/** Topics where the reader chooses the name. All other topics get their name from our own checklist. */
+const NAMED_BY_READER: ReadonlySet<TopicId> = new Set<TopicId>(['feature', 'deliverable', 'constraint', 'integrations', 'main_job']);
 
 export type CheckedPoint = Omit<ReviewPoint, 'id'>;
 export type CheckResult = { accepted: CheckedPoint } | { blocked: BlockedSuggestion };
@@ -82,8 +86,10 @@ export function checkSuggestion(message: string, suggested: SuggestedPoint, foun
   if (!exact) return block('The client never wrote these words.');
   const found = withWholeNumbers(message, exact);
 
+  const needsHonestLabel = foundBy === 'ai' && NAMED_BY_READER.has(suggested.topic);
   const base = {
-    topic: suggested.topic, category: TOPIC_CATEGORY[suggested.topic], label: suggested.label.trim(), isExclusion: suggested.isExclusion, foundBy,
+    topic: suggested.topic, category: TOPIC_CATEGORY[suggested.topic], isExclusion: suggested.isExclusion, foundBy,
+    label: needsHonestLabel ? honestLabel(suggested.label.trim(), found, suggested.isExclusion) : suggested.label.trim(),
   };
   const unclear = (span: QuoteSpan, reason: string): CheckResult => ({ accepted: { ...base, status: 'unclear', quotes: [span], reason } });
 
@@ -99,6 +105,8 @@ export function checkSuggestion(message: string, suggested: SuggestedPoint, foun
   }
 
   if (isNegated(message, found)) return block('The client said they do not want this.');
+  const offTopic = quoteOffTopic(suggested.topic, found.text, clauseAround(message, found).text);
+  if (offTopic) return block(offTopic);
   if (suggested.isVague && suggested.topic !== 'launch_date') return unclear(found, suggested.reason.trim() || 'These words can mean different things to different people.');
 
   const imprecise = missingPrecision(message, suggested.topic, found);

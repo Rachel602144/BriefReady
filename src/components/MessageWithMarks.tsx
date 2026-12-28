@@ -53,5 +53,7 @@ export function MessageWithMarks({ review, activePointId, onSelectPoint }: Messa
     cursor = mark.end;
   }
   pieces.push(review.request.slice(cursor));
-  return <p className="text-lg leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">{pieces}</p>;
+  // Short messages are shown large, because they are the whole story. Long ones need to fit.
+  const size = review.request.length <= 160 ? 'text-xl sm:text-[1.75rem]' : review.request.length <= 420 ? 'text-lg sm:text-xl' : 'text-lg';
+  return <p className={`${size} leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]`}>{pieces}</p>;
 }

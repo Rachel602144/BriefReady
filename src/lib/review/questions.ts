@@ -41,6 +41,16 @@ export function writeQuestions(
           choices: ['Yes, include it now', 'Plan it for later', 'Leave it out'],
         };
       }
+      const estimate = point.status === 'unclear' ? point.quotes.find((quote) => /\d/.test(quote.text))?.text : undefined;
+      if (estimate && (point.topic === 'budget' || point.topic === 'scope_size')) {
+        const isBudget = point.topic === 'budget';
+        return {
+          id: `question-${point.id}`, pointId: point.id, priority: topicPriority(projectType, point.topic),
+          question: isBudget ? `You wrote “${estimate}”. Is that the most you can spend?` : `You wrote “${estimate}”. What is the highest number I should plan for?`,
+          whyItMatters: point.reason,
+          choices: isBudget ? ['Yes, that is the most', 'It can go a little higher', 'It should be less'] : ['Exactly that many', 'A few more', 'I will send the full list'],
+        };
+      }
       const fromAi = usableQuestion(suggested.find((question) => question.topic === point.topic));
       const vague = point.quotes.map((quote) => findVagueWords(quote.text)[0]).find((match) => match?.word.topic === point.topic);
       const standard = topicText(projectType, point.topic);

@@ -58,7 +58,7 @@ describe('the brief', () => {
 });
 
 describe('81 to 1', () => {
-  it('counts down as the client answers', () => {
+  it('drops with every answer to one of the four biggest questions', () => {
     let changes = NO_CHANGES;
     const counts = [possibleProjects(bakery, changes).count];
     while (openQuestions(bakery, changes).some((question) => question.priority !== 'optional')) {
@@ -66,8 +66,8 @@ describe('81 to 1', () => {
       changes = { ...changes, answers: { ...changes.answers, [next.id]: next.choices[0]! } };
       counts.push(possibleProjects(bakery, changes).count);
     }
-    expect(counts[0]).toBe(81);
-    expect(counts.slice(-4)).toEqual([27, 9, 3, 1]);
+    expect(counts.slice(0, 5)).toEqual([81, 27, 9, 3, 1]);
+    expect(counts.slice(5).every((count) => count === 1)).toBe(true);
     expect(verdict(bakery, NO_CHANGES).verdict).toBe('wait');
     expect(verdict(bakery, changes).verdict).toBe('ready');
   });

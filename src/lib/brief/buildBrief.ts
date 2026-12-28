@@ -162,8 +162,12 @@ export function verdict(review: Review, changes: BriefChanges): { verdict: Verdi
 
 const QUESTIONS_COUNTED = 4;
 
-/** The "81" from our plan: the biggest open questions, times their three likely answers. */
+/**
+ * The "81" from our plan: the biggest questions the message left open, times their three likely answers.
+ * The questions are fixed when the message is read, so each answer to one of them divides the count by three.
+ */
 export function possibleProjects(review: Review, changes: BriefChanges): { count: number; questions: number } {
-  const counted = openQuestions(review, changes).filter((question) => question.pointId !== null && question.choices.length === 3 && question.priority !== 'optional').slice(0, QUESTIONS_COUNTED).length;
-  return { count: 3 ** counted, questions: counted };
+  const biggest = review.questions.filter((question) => question.choices.length === 3 && question.priority !== 'optional').slice(0, QUESTIONS_COUNTED);
+  const open = biggest.filter((question) => !isSettled(question, review, changes)).length;
+  return { count: 3 ** open, questions: open };
 }

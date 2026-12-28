@@ -5,13 +5,12 @@ import { type BriefChanges, changesSchema, NO_CHANGES } from '@/lib/brief/change
 import { evidenceHolds, reviewSchema } from '@/lib/review/reviewSchema';
 import type { Review } from '@/lib/review/types';
 import { BriefSection } from './BriefSection';
-import { MessagePanel } from './MessagePanel';
+import { MessageBand } from './MessageBand';
 import { ProgressStrip } from './ProgressStrip';
 import { QuestionsSection } from './QuestionsSection';
 import { RequestForm } from './RequestForm';
 import { ReviewSection } from './ReviewSection';
 import { SavePanel, type SaveState } from './SavePanel';
-import { VerdictBanner } from './VerdictBanner';
 
 const BROWSER_KEY = 'briefready:last-review';
 const SLOW_AFTER_MS = 9_000;
@@ -176,7 +175,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
   };
 
   if (!review) {
-    return <RequestForm message={message} isReading={isReading} isSlow={isSlow} error={error} onMessageChange={(text) => { setMessage(text); setError(null); }} onSubmit={() => void startReview(message)} />;
+    return <RequestForm message={message} isReading={isReading} isSlow={isSlow} error={error} onMessageChange={(text) => { setMessage(text); setError(null); }} onSubmit={() => void startReview(message)} onSample={(text) => { setMessage(text); void startReview(text); }} />;
   }
 
   const showPoint = (pointId: string) => {
@@ -197,33 +196,18 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
   });
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:grid lg:grid-cols-[minmax(20rem,26rem)_minmax(0,1fr)] lg:gap-8 lg:py-8">
-      <aside aria-label="The client’s message" className="lg:sticky lg:top-6 lg:h-[calc(100dvh-3rem)] lg:self-start">
-        <div className="flex flex-col gap-3 lg:h-full">
-          <div className="min-h-0 lg:flex-initial">
-            <MessagePanel review={review} activePointId={activePointId} isReading={isReading} onSelectPoint={showPoint} onRetryWithAi={() => void startReview(review.request)} />
-          </div>
-          <div className="shrink-0 max-lg:hidden"><ProgressStrip review={review} changes={changes} /></div>
-          <button type="button" onClick={startOver} className="button-plain shrink-0">Review another message</button>
-          {error && <p role="alert" className="rounded-lg bg-rose-wash px-4 py-3 font-semibold text-rose-deep">{error}</p>}
-        </div>
-      </aside>
-
-      <div className="mt-6 space-y-10 lg:mt-0">
-        <div>
-          <VerdictBanner review={review} changes={changes} />
-          <nav aria-label="Steps" className="mt-4 flex flex-wrap gap-x-6 gap-y-1 font-semibold">
-            <a href="#review" className="py-2 underline underline-offset-4">1. Check the review</a>
-            <a href="#questions" className="py-2 underline underline-offset-4">2. Ask the client</a>
-            <a href="#brief" className="py-2 underline underline-offset-4">3. Edit and copy the brief</a>
-          </nav>
-        </div>
+    <>
+      <MessageBand review={review} changes={changes} activePointId={activePointId} isReading={isReading} onSelectPoint={showPoint} onRetryWithAi={() => void startReview(review.request)} onStartOver={startOver} />
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+        {error && <p role="alert" className="mb-6 rounded-lg bg-rose-wash px-4 py-3 font-semibold text-rose-deep">{error}</p>}
         <ReviewSection review={review} changes={changes} activePointId={activePointId} onShowQuote={showQuote} onCorrect={correct} />
-        <QuestionsSection review={review} changes={changes} onAnswer={answer} />
-        <BriefSection review={review} changes={changes} onChange={updateChanges} />
-        <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 lg:hidden"><ProgressStrip review={review} changes={changes} /></div>
-        {canSave && <SavePanel state={saveState} link={briefId && origin ? `${origin}/b/${briefId}` : null} onSave={() => void save()} onDelete={deleteSaved} />}
+        <div className="mt-12 grid gap-x-8 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <QuestionsSection review={review} changes={changes} onAnswer={answer} />
+          <BriefSection review={review} changes={changes} onChange={updateChanges} />
+        </div>
+        {canSave && <div className="mt-12"><SavePanel state={saveState} link={briefId && origin ? `${origin}/b/${briefId}` : null} onSave={() => void save()} onDelete={deleteSaved} /></div>}
       </div>
-    </div>
+      <div className="sticky bottom-0 z-10 lg:hidden"><ProgressStrip review={review} changes={changes} /></div>
+    </>
   );
 }
