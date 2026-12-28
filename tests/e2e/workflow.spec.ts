@@ -84,8 +84,10 @@ test('nobody can lie past the check', async ({ page }) => {
     await expect(stamp).toHaveText(result);
   }
   await panel.getByRole('button', { name: 'Borrow a real quote' }).click();
-  await expect(panel).toContainText('In the brief: 5 pages, “5 pages”');
+  await expect(stamp).toHaveText('Corrected');
+  await expect(panel).toContainText('In the brief: “5 pages”');
   await panel.getByRole('button', { name: 'Cut the budget short' }).click();
+  await expect(stamp).toHaveText('Corrected');
   await expect(panel).toContainText('In the brief: Budget, “Budget is 2 lakh”');
 
   await panel.getByLabel('You claim they asked for').fill('Launch tomorrow');

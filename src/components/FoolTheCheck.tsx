@@ -23,7 +23,7 @@ const LIES: { name: string; claim: Claim }[] = [
   { name: 'Tell the truth', claim: { topic: 'scope_size', label: 'Page count', quote: '5 pages' } },
 ];
 
-type Outcome = { stamp: 'Blocked' | 'Unclear' | 'Confirmed'; reason: string; label?: string; quote?: string };
+type Outcome = { stamp: 'Blocked' | 'Unclear' | 'Corrected' | 'Confirmed'; reason: string; label?: string; quote?: string };
 
 function judge(message: string, claim: Claim): Outcome {
   const { accepted: [point], blocked: [refused] } = checkAll(message, [{ ...claim, isVague: false, isExclusion: false, reason: '' }], 'ai', findInstructionAttempts(message));
@@ -34,17 +34,15 @@ function judge(message: string, claim: Claim): Outcome {
   const label = claim.topic === 'feature' ? point.label : topicText('website', point.topic).label;
   const isRenamed = label.toLowerCase() !== claim.label.trim().toLowerCase();
   const isWidened = quote.length > claim.quote.trim().length;
-  return {
-    stamp: 'Confirmed', label, quote,
-    reason: isRenamed ? `“${claim.label.trim()}” was thrown away, because an AI doesn’t get to name things its own way. Only the client’s words are left.`
-      : isWidened ? 'You left out part of the amount, so the code put the client’s full words back.'
-        : 'The client really wrote this, and it is specific enough to build.',
-  };
+  if (isRenamed) return { stamp: 'Corrected', label, quote, reason: `The quote does not say “${claim.label.trim()}”, so that name was thrown away. Only the client’s words are left.` };
+  if (isWidened) return { stamp: 'Corrected', label, quote, reason: 'You left out part of what the client wrote, so the code put the full words back.' };
+  return { stamp: 'Confirmed', label, quote, reason: 'The client really wrote this, and it is specific enough to build.' };
 }
 
 const LOOKS = {
   Blocked: { box: 'bg-rose-wash', stamp: 'border-rose-deep text-rose-deep' },
   Unclear: { box: 'bg-amber-wash', stamp: 'border-amber-deep text-amber-deep' },
+  Corrected: { box: 'bg-leaf-wash', stamp: 'border-leaf-deep text-leaf-deep' },
   Confirmed: { box: 'bg-sky-wash', stamp: 'border-sky-deep text-sky-deep' },
 };
 
@@ -95,7 +93,7 @@ export function FoolTheCheck() {
           <div role="status" className={`min-h-52 p-5 sm:p-6 ${LOOKS[outcome.stamp].box}`}>
             <p key={`${outcome.stamp}${claim.label}${claim.quote}`} className={`font-display stamped inline-block rounded-lg border-4 px-4 py-1.5 text-3xl sm:text-4xl ${LOOKS[outcome.stamp].stamp}`} data-testid="stamp">{outcome.stamp}</p>
             <p className="mt-4 text-lg">{outcome.reason}</p>
-            {outcome.quote && <p className="mt-2"><span className="font-semibold">In the brief: </span>{outcome.stamp === 'Unclear' ? <>To be confirmed. The client wrote “{outcome.quote}”.</> : <>{outcome.label}, “{outcome.quote}”</>}</p>}
+            {outcome.quote && <p className="mt-2"><span className="font-semibold">In the brief: </span>{outcome.stamp === 'Unclear' ? <>To be confirmed. The client wrote “{outcome.quote}”.</> : <>{outcome.label?.toLowerCase() !== outcome.quote.toLowerCase() && `${outcome.label}, `}“{outcome.quote}”</>}</p>}
           </div>
         </div>
       </div>
