@@ -19,7 +19,10 @@ Built by team AICA for HackTheFuture, problem statement "BriefReady: Project Bri
 - A brief beside the questions that rewrites itself with every answer, and a deliverables checklist. Every line can be edited, added or removed. Open points say "To be confirmed".
 - Copy as text or Markdown, or download.
 - A clear verdict, "Don't give a price yet", with a count of the different projects that still fit. It drops with each big answer: 81, 27, 9, 3, 1.
-- **"Be the AI. Try to lie."** Anyone can play a lying AI on the home page and see whether our check lets a false claim through. It runs the same code as the real review.
+- **"What would you charge?"** The home page lets you make the mistake first: price a 13-word message, then see the 81 projects it could mean.
+- **"One rule the AI can't break."** Anyone can play a lying AI and watch the false claim shatter, or not. It runs the same code as the real review.
+- One question at a time, answered with a tap or the keys 1, 2 and 3, or all of them as a list.
+- The stars carry meaning: a number breaks apart when projects are ruled out, a vague word never settles, and a lie shatters. With reduced motion switched on, the same page works with plain text.
 - Save a brief to a private link, open it on another device, and delete it.
 - If the AI is busy, slow or offline, built-in rules read the message instead, and the page says so.
 

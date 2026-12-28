@@ -1,0 +1,148 @@
+'use client';
+
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { allQuestions, openQuestions, possibleProjects, verdict } from '@/lib/brief/buildBrief';
+import type { BriefChanges } from '@/lib/brief/changes';
+import { questionAsText, questionsAsMessage } from '@/lib/brief/exportBrief';
+import type { Review } from '@/lib/review/types';
+import { CopyButton } from './CopyButton';
+import { PRIORITY_NAMES, QuestionList } from './QuestionList';
+import { StarText } from './StarText';
+
+const NEXT_AFTER_MS = 750;
+
+interface QuestionStageProps {
+  review: Review;
+  changes: BriefChanges;
+  onAnswer: (questionId: string, answer: string | null) => void;
+}
+
+/** One question at a time, in big letters. Answer with a tap, or with the keys 1, 2 and 3. */
+export function QuestionStage({ review, changes, onAnswer }: QuestionStageProps) {
+  const ownId = useId();
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [isList, setIsList] = useState(false);
+  const [ownWords, setOwnWords] = useState('');
+  const stage = useRef<HTMLElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const hasMovedOn = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const open = openQuestions(review, changes);
+  const openIds = new Set(open.map((question) => question.id));
+  const questions = allQuestions(review, changes).filter((question) => openIds.has(question.id) || changes.answers[question.id]);
+  const current = questions.find((question) => question.id === currentId) ?? open[0] ?? null;
+  const position = current ? questions.indexOf(current) : -1;
+  const taken = current ? changes.answers[current.id] : undefined;
+  // The button that was pressed is gone, so the focus moves to the new question. Keyboards and screen readers keep their place.
+  useEffect(() => {
+    if (!hasMovedOn.current) return;
+    hasMovedOn.current = false;
+    heading.current?.focus({ preventScroll: true });
+  }, [current?.id]);
+  const { count } = possibleProjects(review, changes);
+  const state = verdict(review, changes).verdict;
+
+  const goTo = (id: string | null) => {
+    clearTimeout(timer.current);
+    setOwnWords('');
+    setCurrentId(id);
+  };
+  const answer = (text: string) => {
+    if (!current) return;
+    onAnswer(current.id, text);
+    setCurrentId(current.id); // stay a moment, so the chosen answer and the brief can both be seen changing
+    const following = [...questions.slice(position + 1), ...questions.slice(0, position)].find((question) => openIds.has(question.id));
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { hasMovedOn.current = true; setOwnWords(''); setCurrentId(following?.id ?? null); }, NEXT_AFTER_MS);
+  };
+
+  useEffect(() => {
+    if (isList) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))) return;
+      const box = stage.current?.getBoundingClientRect();
+      if (!box || box.top > innerHeight * 0.6 || box.bottom < innerHeight * 0.3) return;
+      const choice = current?.choices[Number(event.key) - 1];
+      if (choice) answer(choice);
+      else if (event.key === 'ArrowRight' && questions[position + 1]) goTo(questions[position + 1]!.id);
+      else if (event.key === 'ArrowLeft' && questions[position - 1]) goTo(questions[position - 1]!.id);
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  });
+
+  const saveOwnWords = (event: FormEvent) => {
+    event.preventDefault();
+    if (ownWords.trim()) answer(ownWords.trim());
+  };
+
+  return (
+    <section ref={stage} id="questions" aria-labelledby="questions-title" className="flex flex-col">
+      <h2 id="questions-title" className="text-xl sm:text-2xl">2. Ask the client</h2>
+      <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+        {open.length > 0 && <CopyButton look="main" text={questionsAsMessage(open)}>{open.length === 1 ? 'Copy the question as a message' : `Copy all ${open.length} questions as a message`}</CopyButton>}
+        {questions.length > 0 && <button type="button" className="link-light" aria-pressed={isList} onClick={() => setIsList(!isList)}>{isList ? 'One at a time' : 'Show all as a list'}</button>}
+      </div>
+
+      <p className="mt-7 flex items-end gap-4" role="status">
+        <StarText tone={state === 'ready' ? 'leaf' : 'amber'} testId="project-count" className="text-[5.5rem] sm:text-[7rem]">{String(count)}</StarText>
+        <span className="pb-2 text-lg leading-snug">{count === 1 ? <>project left on<br />the big questions</> : <>different projects<br />still fit</>}</span>
+      </p>
+
+      {isList ? <div className="mt-6"><QuestionList questions={questions} answers={changes.answers} onAnswer={onAnswer} /></div> : current ? (
+        <div key={current.id} className="mt-6">
+          <p className="text-mist"><strong className="text-white">{PRIORITY_NAMES[current.priority].name}.</strong> {PRIORITY_NAMES[current.priority].explanation}</p>
+          <h3 ref={heading} tabIndex={-1} className="font-display focus-in mt-2 text-2xl outline-none [overflow-wrap:anywhere] sm:text-3xl">{current.question}</h3>
+          <p className="mt-2 text-lg text-mist">{current.whyItMatters}</p>
+          <div role="group" aria-label={`The client’s answer to: ${current.question}`} className="mt-5 space-y-2.5">
+            {current.choices.map((choice, index) => (
+              <button key={choice} type="button" onClick={() => answer(choice)} className={`choice ${taken === choice ? 'choice-taken' : ''}`}>
+                <span className="key max-sm:hidden" aria-hidden="true">{index + 1}</span>{choice}
+              </button>
+            ))}
+            <form onSubmit={saveOwnWords} className="flex gap-2">
+              <label htmlFor={ownId} className="sr-only">The client’s own words</label>
+              <input
+                id={ownId} value={ownWords} maxLength={500} onChange={(event) => setOwnWords(event.target.value)}
+                placeholder={taken && !current.choices.includes(taken) ? taken : 'Or type the client’s reply'}
+                className="min-h-14 w-full min-w-0 rounded-[0.875rem] border border-white/45 bg-transparent px-5 text-lg placeholder:text-mist"
+              />
+              {ownWords.trim() && <button type="submit" className="button-main">Save</button>}
+            </form>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <ol className="flex flex-wrap items-center gap-1" aria-label="Questions">
+              {questions.map((question, index) => {
+                const isDone = !openIds.has(question.id);
+                return (
+                  <li key={question.id}>
+                    <button
+                      type="button" onClick={() => goTo(question.id)} aria-current={question.id === current.id ? 'step' : undefined}
+                      aria-label={`Question ${index + 1}${isDone ? ', answered' : ''}`} className="grid size-7 place-items-center"
+                    >
+                      <span className={`block size-3 rounded-full transition-transform ${isDone ? 'bg-[#6fe8a0]' : 'bg-white/45'} ${question.id === current.id ? 'scale-150 ring-2 ring-white' : ''}`} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            <CopyLink text={questionAsText(current)} question={current.question} />
+            {taken && <button type="button" className="link-light" onClick={() => { clearTimeout(timer.current); onAnswer(current.id, null); }}>Clear this answer</button>}
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6">
+          <h3 ref={heading} tabIndex={-1} className="font-display focus-in text-2xl outline-none sm:text-3xl">Nothing is left to ask.</h3>
+          <p className="mt-2 text-lg text-mist">Copy the brief, send it to the client, and give your price.</p>
+          {questions.length > 0 && <button type="button" className="link-light mt-3" onClick={() => goTo(questions[0]!.id)}>Go through the answers again</button>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CopyLink({ text, question }: { text: string; question: string }) {
+  return <span className="[&_button]:text-white [&_button:hover]:text-amber [&_button]:text-base"><CopyButton look="text" text={text} describedAs={`Copy the question: ${question}`}>Copy this question</CopyButton></span>;
+}

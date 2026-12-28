@@ -15,7 +15,7 @@ interface SavePanelProps {
 export function SavePanel({ state, link, onSave, onDelete }: SavePanelProps) {
   const [isAsking, setIsAsking] = useState(false);
   return (
-    <section aria-labelledby="save-title" className="rounded-xl border border-line bg-white p-5 sm:p-6">
+    <section aria-labelledby="save-title" className="sheet p-5 sm:p-6">
       <h2 id="save-title" className="text-lg sm:text-xl">Keep this brief</h2>
       {link ? (
         <>

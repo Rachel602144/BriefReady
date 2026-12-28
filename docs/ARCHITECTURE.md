@@ -38,7 +38,7 @@ Everything after the readers is plain code with no randomness: the same input al
 
 If rule 1, 2 or 3 fails, or a quote is about something else, the point is blocked. If another one fails, it is Unclear, with the reason. A name that the quote does not back is replaced, never trusted.
 
-The panel "Be the AI. Try to lie." (`FoolTheCheck.tsx`) runs this same function in the browser.
+The panel "One rule the AI can't break." (`FoolTheCheck.tsx`) runs this same function in the browser.
 
 **What this cannot do:** it proves that the client wrote the words. It cannot fully prove that the AI gave them the right label.
 
@@ -82,10 +82,24 @@ src/lib/review    reading, evidence check, conflicts, questions. No network, no 
 src/lib/ai        talking to Gemini and checking the shape of its reply
 src/lib/brief     the brief, the verdict, the count, copying
 src/lib/server    database, request limits, responses
+src/lib/sky       the stars: our own canvas code, no library
 src/components    the screens
 src/app           pages and API
 tests             unit, browser and message tests
 ```
+
+## The stars
+
+`src/lib/sky/engine.ts` keeps one canvas behind every page. `StarText` cuts any word or number into points and stars gather there. The real text always stays in the page, so screen readers, copying and tests work as normal, and it becomes visible again if the sky is off. The engine never decides anything. It draws what the review already says:
+
+| Movement | Meaning |
+|---|---|
+| solid | the client really wrote this |
+| restless, never settles | a vague word |
+| forms, then shatters | a claim without proof |
+| bursts and forms a smaller number | projects ruled out by an answer |
+
+It drops stars when a computer is too slow, pauses in a hidden tab, and does not start for people who ask for less motion.
 
 ## Choices we made
 

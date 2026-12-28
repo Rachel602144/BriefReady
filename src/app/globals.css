@@ -6,6 +6,7 @@
   --color-navy-line: #35417a;
   --color-ink: #141a38;
   --color-soft: #4d5880;
+  --color-mist: #c9d2f0;
   --color-paper: #eef2fb;
   --color-line: #cfd7ec;
   --color-amber: #ffb547;
@@ -25,12 +26,12 @@
 
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
-  body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.5; }
+  body { background: #050817; color: #f3f6ff; font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.5; }
   h1, h2, .font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
   button, summary { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
-  :focus-visible { outline: 3px solid #1f7ae0; outline-offset: 2px; }
-  .on-navy :focus-visible { outline-color: var(--color-amber); }
+  :focus-visible { outline: 3px solid var(--color-amber); outline-offset: 2px; }
+  .sheet :focus-visible, .button-plain:focus-visible, .button-main:focus-visible { outline-color: #1f7ae0; }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -38,6 +39,15 @@
 }
 
 @layer components {
+  /* Everything meant for longer reading sits on a light sheet. */
+  .sheet { background: #fff; color: var(--color-ink); border-radius: 1rem; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 0 70px -12px var(--mood-glow); transition: box-shadow 1.2s; }
+  .choice { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 3.5rem; padding: 0.75rem 1.25rem; border-radius: 0.875rem; border: 1px solid rgb(201 210 240 / 0.45); background: rgb(24 34 79 / 0.62); color: #fff; font-size: 1.1875rem; font-weight: 600; text-align: left; transition: background-color 0.15s, border-color 0.15s, transform 0.15s; }
+  .choice:hover:not(:disabled) { background: var(--color-amber); border-color: var(--color-amber); color: var(--color-navy); transform: translateX(0.375rem); }
+  .choice-taken, .choice-taken:hover:not(:disabled) { background: #6fe8a0; border-color: #6fe8a0; color: #06281a; transform: none; }
+  .key { display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; border-radius: 0.375rem; border: 1px solid currentcolor; font-size: 0.9375rem; }
+  .link-light { padding: 0.25rem 0; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .link-light:hover { color: var(--color-amber); }
+
   .button-main { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0.5rem 1.25rem; border-radius: 0.625rem; background: var(--color-amber); color: var(--color-navy); font-weight: 700; }
   .button-main:hover:not(:disabled) { background: #ffc672; }
   .button-main:disabled { opacity: 0.55; }
@@ -49,17 +59,52 @@
 
   /* The two highlighters. Shape and words carry the meaning too, never colour alone. */
   .mark { border-radius: 0.2rem; padding: 0 0.15em; margin: 0 -0.05em; color: var(--color-navy); font: inherit; text-align: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; display: inline; }
-  .mark-confirmed { background: var(--color-sky); }
-  .mark-unclear { background: var(--color-amber); border-bottom: 3px dotted var(--color-navy); }
-  .mark-order { background: var(--color-rose); text-decoration: line-through; }
+  .mark-confirmed { background-image: linear-gradient(var(--color-sky), var(--color-sky)); }
+  .mark { background-origin: border-box; }
+  .mark-unclear { background-image: linear-gradient(var(--color-amber), var(--color-amber)); border-bottom: 3px dotted var(--color-navy); }
+  .mark-order { background-image: linear-gradient(var(--color-rose), var(--color-rose)); text-decoration: line-through; }
   .mark-active { box-shadow: 0 0 0 3px #fff; }
 }
 
-@keyframes arrive { from { background-color: #fff3d6; } }
-@keyframes changed { from { background-color: #ffd587; } }
-.line-changed { position: absolute; inset: 0 -0.5rem; border-radius: 0.375rem; animation: changed 2.2s ease-out; }
-@keyframes stamp { from { transform: rotate(-9deg) scale(1.5); opacity: 0; } }
-.stamped { transform: rotate(-3deg); animation: stamp 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+/* The sky. Its mood follows the verdict. */
+:root { --mood-glow: rgb(90 130 255 / 0.4); }
+:root[data-mood='danger'] { --mood-glow: rgb(255 90 120 / 0.5); }
+:root[data-mood='warn'] { --mood-glow: rgb(255 181 71 / 0.5); }
+:root[data-mood='safe'] { --mood-glow: rgb(111 232 160 / 0.55); }
+.sky { position: fixed; inset: 0; z-index: -1; background: #050817; }
+.sky-mood { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; }
+.sky-calm { opacity: 1; background: linear-gradient(180deg, #04050f 0%, #070c22 45%, #0d1a47 100%); }
+.sky-danger { background: radial-gradient(60rem 38rem at 76% 34%, rgb(140 22 54 / 0.5), transparent 70%), linear-gradient(180deg, #0a0309, #210613 55%, #34081c); }
+.sky-warn { background: radial-gradient(60rem 38rem at 76% 34%, rgb(150 88 12 / 0.38), transparent 70%), linear-gradient(180deg, #08050f, #1b0f2c 55%, #2c1639); }
+.sky-safe { background: radial-gradient(60rem 38rem at 76% 34%, rgb(20 130 88 / 0.42), transparent 70%), linear-gradient(180deg, #030b0d, #05201f 55%, #0a372f); }
+:root[data-mood='danger'] .sky-danger, :root[data-mood='warn'] .sky-warn, :root[data-mood='safe'] .sky-safe { opacity: 1; }
+
+/* Text drawn in stars. The letters stay in the page and only become see-through while the stars show them. */
+.star-text { display: inline-block; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
+.star-white { color: #fff; } .star-amber { color: var(--color-amber); } .star-sky { color: var(--color-sky); } .star-rose { color: var(--color-rose); } .star-leaf { color: #6fe8a0; }
+:root[data-sky='on'] .star-text { opacity: 0; }
+
+/* A highlighter that is drawn, one stroke after another. */
+@keyframes highlight { from { background-size: 0% 100%; color: #fff; } }
+.mark-drawn { background-repeat: no-repeat; animation: highlight 0.45s ease-out both; }
+@keyframes scan { from { transform: translateX(-30%); } to { transform: translateX(130%); } }
+.scan { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 35%, rgb(127 220 255 / 0.42) 49%, #fff 50%, transparent 51%); animation: scan 1.5s cubic-bezier(0.5, 0, 0.5, 1) infinite alternate; }
+
+/* Headlines come into focus as they arrive. Only where the browser can tie it to scrolling. */
+@keyframes focus-in { from { filter: blur(14px); } to { filter: blur(0); } }
+.focus-in { animation: focus-in 0.7s ease-out; }
+@supports (animation-timeline: view()) {
+  .focus-on-scroll { animation: focus-in linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+}
+@keyframes break-up { to { transform: scale(1.05); opacity: 0; filter: blur(6px); } }
+.breaking { animation: break-up 0.28s ease-in both; }
+
+@keyframes arrive { from { background-color: #ffe2a8; } }
 .just-shown { animation: arrive 1.4s ease-out; }
-@keyframes count { from { transform: scale(1.35); color: var(--color-amber-deep); } }
+@keyframes count { from { transform: scale(1.35); } }
 .just-counted { display: inline-block; transform-origin: left center; animation: count 0.5s ease-out; }
+@keyframes changed { from { background-color: #ffc861; } 60% { background-color: #ffe2a8; } }
+.line-changed { position: absolute; inset: 0 -0.5rem; border-radius: 0.375rem; animation: changed 2.6s ease-out; }
+@keyframes stamp { from { transform: rotate(-10deg) scale(1.9); opacity: 0; } }
+.stamped { transform: rotate(-3deg); animation: stamp 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+:root[data-sky='on'] .stamped-late { animation-delay: 0.75s; animation-fill-mode: backwards; }

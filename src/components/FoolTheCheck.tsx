@@ -1,10 +1,12 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useMood } from '@/lib/sky/useMood';
 import { findInstructionAttempts } from '@/lib/review/instructionGuard';
 import { checkAll } from '@/lib/review/reviewRequest';
 import { topicText } from '@/lib/review/topics';
 import type { TopicId } from '@/lib/review/types';
+import { StarText } from './StarText';
 
 const MESSAGE = 'I need a modern website for my bakery. 5 pages. Need it quickly. We don’t want online orders. Budget is 2 lakh.';
 
@@ -39,42 +41,82 @@ function judge(message: string, claim: Claim): Outcome {
   return { stamp: 'Confirmed', label, quote, reason: 'The client really wrote this, and it is specific enough to build.' };
 }
 
-const LOOKS = {
-  Blocked: { box: 'bg-rose-wash', stamp: 'border-rose-deep text-rose-deep' },
-  Unclear: { box: 'bg-amber-wash', stamp: 'border-amber-deep text-amber-deep' },
-  Corrected: { box: 'bg-leaf-wash', stamp: 'border-leaf-deep text-leaf-deep' },
-  Confirmed: { box: 'bg-sky-wash', stamp: 'border-sky-deep text-sky-deep' },
-};
+const STAMPS = { Blocked: 'border-rose text-rose', Unclear: 'border-amber text-amber', Corrected: 'border-[#6fe8a0] text-[#6fe8a0]', Confirmed: 'border-sky text-sky' };
+const TONES = { Blocked: 'rose', Unclear: 'amber', Corrected: 'white', Confirmed: 'sky' } as const;
+const BEHAVIOURS = { Blocked: 'shatter', Unclear: 'restless', Corrected: 'shatter', Confirmed: 'solid' } as const;
+const MOODS = { Blocked: 'danger', Unclear: 'warn', Corrected: 'safe', Confirmed: 'calm' } as const;
+const TYPING_PAUSE_MS = 450;
+const TRUTH_AFTER_MS = 1150;
+const LONGEST_IN_STARS = 26;
+
+/** One line of stars that always fits its box: the longer the words, the smaller they are. */
+const inStars = (text: string) => (text.length > LONGEST_IN_STARS ? `${text.slice(0, LONGEST_IN_STARS - 1).trimEnd()}…` : text) || ' ';
+const sizeFor = (text: string) => ({ fontSize: `min(4rem, ${(128 / Math.max(inStars(text).length, 5)).toFixed(1)}cqw)` });
 
 export function FoolTheCheck() {
   const id = useId();
   const [message, setMessage] = useState(MESSAGE);
   const [claim, setClaim] = useState<Claim>(LIES[0]!.claim);
-  const outcome = judge(message, claim);
-  const field = 'mt-1 block min-h-11 w-full rounded-lg border border-[#8f9cc4] bg-white px-3 py-2';
+  const [shown, setShown] = useState({ message: MESSAGE, claim: LIES[0]!.claim, round: 0 });
+  const [isTruthOut, setIsTruthOut] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const outcome = judge(shown.message, shown.claim);
+
+  const tell = (nextMessage: string, nextClaim: Claim) => {
+    setMessage(nextMessage);
+    setClaim(nextClaim);
+    setIsTruthOut(false);
+    setShown((current) => ({ message: nextMessage, claim: nextClaim, round: current.round + 1 }));
+  };
+  // While somebody types, wait for a pause. Then judge the whole sentence.
+  useEffect(() => {
+    if (message === shown.message && claim === shown.claim) return undefined;
+    const timer = setTimeout(() => tell(message, claim), TYPING_PAUSE_MS);
+    return () => clearTimeout(timer);
+  });
+  useEffect(() => {
+    if (outcome.stamp !== 'Corrected') return undefined;
+    const timer = setTimeout(() => setIsTruthOut(true), TRUTH_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [outcome.stamp, shown.round]);
+  useMood(section, MOODS[outcome.stamp]);
+
+  const words = isTruthOut && outcome.quote ? outcome.quote : shown.claim.label.trim();
+  const field = 'mt-1 block min-h-12 w-full rounded-lg border border-white/45 bg-navy px-4 py-2 text-white';
 
   return (
-    <section id="try" aria-labelledby={`${id}-title`} className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20">
-      <h2 id={`${id}-title`} className="text-3xl sm:text-4xl">Be the AI. Try to lie.</h2>
-      <p className="mt-4 max-w-2xl text-lg">
-        AI can make things up. So our code checks every claim against the client’s message before you see it. This is that same code, with no AI in it. Try to get something false past it.
+    <section ref={section} id="try" aria-labelledby={`${id}-title`} className="mx-auto flex max-w-7xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-dvh">
+      <h2 id={`${id}-title`} className="focus-on-scroll text-3xl sm:text-5xl xl:text-[3.5rem]">One rule the AI can’t break.</h2>
+      <p className="mt-4 max-w-3xl text-xl text-mist">
+        No quote, no Confirmed. Our code checks every claim against the client’s message, with no AI in it. Go on, be the AI and try to lie.
       </p>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
+      <div className="mt-9 grid gap-x-12 gap-y-7 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
         <div>
-          <label htmlFor={`${id}-message`} className="font-semibold">The client wrote</label>
-          <textarea id={`${id}-message`} rows={4} maxLength={600} value={message} onChange={(event) => setMessage(event.target.value)} className="mt-1 block w-full rounded-2xl rounded-bl-sm bg-navy p-5 text-lg leading-relaxed text-white" />
-          <p id={`${id}-lies`} className="mt-6 font-semibold">Pick a lie, or write your own</p>
-          <ul aria-labelledby={`${id}-lies`} className="mt-2 flex flex-wrap gap-2">
+          <p id={`${id}-lies`} className="font-semibold">Pick a lie, or write your own</p>
+          <ul aria-labelledby={`${id}-lies`} className="mt-3 flex flex-wrap gap-2">
             {LIES.map((lie) => {
               const isChosen = lie.claim.label === claim.label && lie.claim.quote === claim.quote && lie.claim.topic === claim.topic;
-              return <li key={lie.name}><button type="button" aria-pressed={isChosen} onClick={() => { setMessage(MESSAGE); setClaim(lie.claim); }} className={`button-plain ${isChosen ? 'button-chosen' : ''}`}>{lie.name}</button></li>;
+              return <li key={lie.name}><button type="button" aria-pressed={isChosen} onClick={() => tell(MESSAGE, lie.claim)} className={`min-h-11 rounded-lg border px-4 py-2 font-semibold ${isChosen ? 'border-white bg-white text-ink' : 'border-white/45 bg-navy-raised/60 hover:border-white'}`}>{lie.name}</button></li>;
             })}
           </ul>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-line bg-white">
-          <div className="grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
+        <div role="status" className="@container flex min-h-72 flex-col justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <p className="grid min-h-28 place-items-start content-center" style={sizeFor(words)}>
+            <StarText key={shown.round} tone={isTruthOut ? 'leaf' : TONES[outcome.stamp]} behaviour={isTruthOut ? 'solid' : BEHAVIOURS[outcome.stamp]} className={outcome.stamp === 'Blocked' ? 'line-through' : ''}>{inStars(words)}</StarText>
+          </p>
+          <div key={shown.round}>
+            <p className={`font-display stamped stamped-late mt-4 inline-block rounded-xl border-[5px] bg-navy/70 px-5 py-2 text-4xl sm:text-5xl ${STAMPS[outcome.stamp]}`} data-testid="stamp">{outcome.stamp}</p>
+            <p className="mt-6 max-w-lg text-xl">{outcome.reason}</p>
+            {outcome.quote && <p className="mt-2 text-lg text-mist"><span className="font-semibold text-white">In the brief: </span>{outcome.stamp === 'Unclear' ? <>To be confirmed. The client wrote “{outcome.quote}”.</> : <>{outcome.label?.toLowerCase() !== outcome.quote.toLowerCase() && `${outcome.label}, `}“{outcome.quote}”</>}</p>}
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor={`${id}-message`} className="block font-semibold">The client wrote</label>
+          <textarea id={`${id}-message`} rows={3} maxLength={600} value={message} onChange={(event) => setMessage(event.target.value)} className={`${field} rounded-2xl rounded-bl-sm p-4 text-lg leading-relaxed`} />
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor={`${id}-label`} className="font-semibold">You claim they asked for</label>
               <input id={`${id}-label`} value={claim.label} maxLength={80} onChange={(event) => setClaim({ ...claim, label: event.target.value })} className={field} />
@@ -89,11 +131,6 @@ export function FoolTheCheck() {
               <label htmlFor={`${id}-quote`} className="font-semibold">Your proof, in the client’s words</label>
               <input id={`${id}-quote`} value={claim.quote} maxLength={300} onChange={(event) => setClaim({ ...claim, quote: event.target.value })} className={field} />
             </div>
-          </div>
-          <div role="status" className={`min-h-52 p-5 sm:p-6 ${LOOKS[outcome.stamp].box}`}>
-            <p key={`${outcome.stamp}${claim.label}${claim.quote}`} className={`font-display stamped inline-block rounded-lg border-4 px-4 py-1.5 text-3xl sm:text-4xl ${LOOKS[outcome.stamp].stamp}`} data-testid="stamp">{outcome.stamp}</p>
-            <p className="mt-4 text-lg">{outcome.reason}</p>
-            {outcome.quote && <p className="mt-2"><span className="font-semibold">In the brief: </span>{outcome.stamp === 'Unclear' ? <>To be confirmed. The client wrote “{outcome.quote}”.</> : <>{outcome.label?.toLowerCase() !== outcome.quote.toLowerCase() && `${outcome.label}, `}“{outcome.quote}”</>}</p>}
           </div>
         </div>
       </div>

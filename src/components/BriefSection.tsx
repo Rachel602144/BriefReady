@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
-import { type Brief, buildBrief, type LineSource, openQuestions, possibleProjects, suggestedTitle, verdict } from '@/lib/brief/buildBrief';
+import { type Brief, buildBrief, type LineSource, openQuestions, suggestedTitle, verdict } from '@/lib/brief/buildBrief';
 import type { BriefChanges, BriefSectionId } from '@/lib/brief/changes';
 import { briefAsMarkdown, briefAsText } from '@/lib/brief/exportBrief';
 import type { Review } from '@/lib/review/types';
@@ -26,7 +26,6 @@ export function BriefSection({ review, changes, onChange }: BriefSectionProps) {
   const brief = buildBrief(review, changes);
   const open = openQuestions(review, changes);
   const titleId = useId();
-  const { count } = possibleProjects(review, changes);
   const { critical, important } = verdict(review, changes);
   const sheet = useRef<HTMLDivElement>(null);
   const lastAnswers = useRef(changes.answers);
@@ -58,10 +57,7 @@ export function BriefSection({ review, changes, onChange }: BriefSectionProps) {
     <section id="brief" aria-labelledby="brief-title" className="flex flex-col lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]">
       <div className="flex items-start justify-between gap-4">
         <h2 id="brief-title" className="text-xl sm:text-2xl">3. The brief writes itself</h2>
-        <p className="shrink-0 text-right text-[0.9375rem] leading-tight max-lg:hidden" role="status">
-          <span key={count} className="font-display just-counted text-2xl tabular-nums" data-testid="project-count">{count}</span> {count === 1 ? 'project left' : 'still fit'}
-          <span className="block text-soft">{critical > 0 ? `${critical} critical open` : important > 0 ? `${important} important open` : 'Ready to price'}</span>
-        </p>
+        <p className="shrink-0 pt-1 font-semibold max-lg:hidden">{critical > 0 ? `${critical} critical open` : important > 0 ? `${important} important open` : 'Ready to price'}</p>
       </div>
       <p className="mt-2">Click any line to change it. Open points say “To be confirmed”.</p>
       <div className="mt-3 flex flex-wrap gap-2">
@@ -70,7 +66,7 @@ export function BriefSection({ review, changes, onChange }: BriefSectionProps) {
         <button type="button" className="button-plain" onClick={() => download(brief, briefAsMarkdown(brief, open))}>Download</button>
       </div>
 
-      <div ref={sheet} tabIndex={0} role="region" aria-label="The brief" className="relative mt-4 rounded-xl border border-line bg-white px-4 py-5 shadow-[0_1px_0_#b9c4e2] sm:px-6 lg:min-h-0 lg:overflow-y-auto">
+      <div ref={sheet} tabIndex={0} role="region" aria-label="The brief" className="sheet relative mt-4 px-4 py-5 sm:px-6 lg:min-h-0 lg:overflow-y-auto">
         <label htmlFor={titleId} className="sr-only">Title of the brief</label>
         <input
           id={titleId} value={changes.title ?? suggestedTitle(review)} maxLength={160} onChange={(event) => onChange((current) => ({ ...current, title: event.target.value }))}

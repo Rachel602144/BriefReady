@@ -24,14 +24,14 @@ export function ReviewSection({ review, changes, activePointId, onShowQuote, onC
   return (
     <section id="review" aria-labelledby="review-title">
       <h2 id="review-title" className="text-xl sm:text-2xl">1. Check the review</h2>
-      {foundNothing && <p className="mt-3 rounded-lg bg-amber-wash px-4 py-3">We couldn’t find a project in this message. These are the first things to ask.</p>}
+      {foundNothing && <p className="mt-3 rounded-lg bg-amber-wash px-4 py-3 text-ink">We couldn’t find a project in this message. These are the first things to ask.</p>}
       {review.instructionAttempts.length > 0 && (
-        <p className="mt-3 rounded-lg bg-rose-wash px-4 py-3">
+        <p className="mt-3 rounded-lg bg-rose-wash px-4 py-3 text-ink">
           <strong>Part of this message tries to give orders to the AI.</strong> It was ignored and is crossed out in the message.
         </p>
       )}
       {review.conflicts.length > 0 && (
-        <div className="mt-4 rounded-xl border-2 border-rose-deep bg-white p-4 sm:p-5">
+        <div className="sheet mt-4 border-4 border-rose p-4 sm:p-5">
           <h3 className="text-lg font-bold">Parts that don’t fit together</h3>
           <ul className="mt-2 space-y-3">
             {review.conflicts.map((conflict) => (
@@ -49,7 +49,7 @@ export function ReviewSection({ review, changes, activePointId, onShowQuote, onC
           const points = review.points.filter((point) => point.status === group.status);
           const answered = points.filter((point) => answerFor(point, review, changes)).length;
           return (
-            <div key={group.status} className="overflow-hidden rounded-xl border border-line bg-white">
+            <div key={group.status} className="sheet overflow-hidden">
               <div className={`flex items-baseline justify-between gap-3 px-4 py-2.5 ${group.pill}`}>
                 <h3 className="font-display text-lg">{group.title}</h3>
                 <span className="font-display text-lg tabular-nums">{points.length}<span className="sr-only"> {points.length === 1 ? 'point' : 'points'}</span></span>

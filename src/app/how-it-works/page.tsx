@@ -17,17 +17,17 @@ export default function HowItWorksPage() {
   return (
     <>
     <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-16">
-      <h1 className="text-3xl sm:text-4xl">AI reads. Code decides.</h1>
+      <h1 className="focus-in text-4xl sm:text-5xl">AI reads. Code decides.</h1>
       <p className="mt-5 text-xl">A guess that looks like a fact is what ruins projects. So the AI never gets the last word here.</p>
       <ol className="mt-10 space-y-6">
         {STEPS.map((step, position) => (
           <li key={step.title} className="grid grid-cols-[2.5rem_1fr] gap-x-3">
-            <span className="font-display text-2xl text-sky-deep" aria-hidden="true">{position + 1}</span>
+            <span className="font-display text-2xl text-amber" aria-hidden="true">{position + 1}</span>
             <div><h2 className="text-lg">{step.title}</h2><p className="mt-1.5">{step.text}</p></div>
           </li>
         ))}
       </ol>
-      <p className="mt-8 rounded-xl bg-white p-5"><strong>If the AI is busy or offline,</strong> BriefReady still works. Built-in rules read the message instead, and the page tells you so. The same checks apply.</p>
+      <p className="sheet mt-8 p-5"><strong>If the AI is busy or offline,</strong> BriefReady still works. Built-in rules read the message instead, and the page tells you so. The same checks apply.</p>
 
     </div>
     <FoolTheCheck />

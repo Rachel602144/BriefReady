@@ -7,7 +7,7 @@ import type { Review } from '@/lib/review/types';
 import { BriefSection } from './BriefSection';
 import { MessageBand } from './MessageBand';
 import { ProgressStrip } from './ProgressStrip';
-import { QuestionsSection } from './QuestionsSection';
+import { QuestionStage } from './QuestionStage';
 import { RequestForm } from './RequestForm';
 import { ReviewSection } from './ReviewSection';
 import { SavePanel, type SaveState } from './SavePanel';
@@ -201,8 +201,8 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
       <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
         {error && <p role="alert" className="mb-6 rounded-lg bg-rose-wash px-4 py-3 font-semibold text-rose-deep">{error}</p>}
         <ReviewSection review={review} changes={changes} activePointId={activePointId} onShowQuote={showQuote} onCorrect={correct} />
-        <div className="mt-12 grid gap-x-8 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-          <QuestionsSection review={review} changes={changes} onAnswer={answer} />
+        <div className="mt-20 grid gap-x-12 gap-y-12 lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+          <QuestionStage review={review} changes={changes} onAnswer={answer} />
           <BriefSection review={review} changes={changes} onChange={updateChanges} />
         </div>
         {canSave && <div className="mt-12"><SavePanel state={saveState} link={briefId && origin ? `${origin}/b/${briefId}` : null} onSave={() => void save()} onDelete={deleteSaved} /></div>}

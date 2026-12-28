@@ -1,9 +1,10 @@
 'use client';
 
-import { type FormEvent, type KeyboardEvent, useId } from 'react';
+import { type FormEvent, type KeyboardEvent, useEffect, useId } from 'react';
+import { sky } from '@/lib/sky/engine';
 import { MAX_REQUEST_LENGTH } from '@/lib/review/limits';
 import { FoolTheCheck } from './FoolTheCheck';
-import { HeroDemo } from './HeroDemo';
+import { HeroGame } from './HeroGame';
 import { SAMPLE_REQUESTS } from './samples';
 
 interface RequestFormProps {
@@ -19,6 +20,16 @@ interface RequestFormProps {
 export function RequestForm({ message, isReading, isSlow, error, onMessageChange, onSubmit, onSample }: RequestFormProps) {
   const fieldId = useId();
   const tooLong = message.length > MAX_REQUEST_LENGTH;
+  useEffect(() => {
+    if (!isReading) return undefined;
+    window.scrollTo({ top: 0 });
+    sky.swirl(true);
+    return () => sky.swirl(false);
+  }, [isReading]);
+
+  // A problem is explained next to the message, so the page goes back there.
+  useEffect(() => { if (error) document.getElementById('paste')?.scrollIntoView(); }, [error]);
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!isReading) onSubmit();
@@ -29,21 +40,29 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
 
   return (
     <>
-      <section className="on-navy bg-navy text-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-8 pb-12 sm:px-6 sm:pt-12 sm:pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:gap-14">
-          <div>
-            <h1 className="text-[1.75rem] sm:text-4xl xl:text-[2.75rem]">The client wrote 13 words. You are about to guess the rest.</h1>
-            <p className="mt-5 max-w-xl text-lg text-[#d5dcf5]">
-              Paste any project request. See what is really agreed, with the client’s own words as proof, and what to ask before you give a price.
-            </p>
+      {!isReading && <HeroGame />}
+      <section id="paste" aria-labelledby={`${fieldId}-title`} className="mx-auto flex max-w-4xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-dvh">
+        <h2 id={`${fieldId}-title`} className="focus-on-scroll text-3xl sm:text-5xl">{isReading ? 'Reading every word.' : 'Now paste a real one.'}</h2>
+        <p className="mt-4 max-w-2xl text-xl text-mist" role="status">
+          {isReading
+            ? isSlow ? 'Still reading. If the AI takes too long, BriefReady finishes with its built-in rules.' : 'Finding what the client said, then checking every quote.'
+            : 'See what is really agreed, with the client’s own words as proof, and what to ask before you give a price.'}
+        </p>
 
-            <form onSubmit={submit} className="mt-7" noValidate>
+        {isReading ? (
+          <div className="relative mt-8 overflow-hidden rounded-3xl rounded-bl-md bg-navy-raised/80 p-6 sm:p-8">
+            <p className="max-h-[50dvh] overflow-hidden text-xl leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-2xl sm:leading-relaxed">{message}</p>
+            <span aria-hidden="true" className="scan" />
+          </div>
+        ) : (
+          <>
+            <form onSubmit={submit} className="mt-8" noValidate>
               <label htmlFor={fieldId} className="font-semibold">The client’s message</label>
               <textarea
                 id={fieldId} value={message} onChange={(event) => onMessageChange(event.target.value)} onKeyDown={submitWithKeyboard}
-                rows={5} aria-invalid={Boolean(error) || tooLong} aria-describedby={`${fieldId}-help ${fieldId}-error`}
+                rows={6} aria-invalid={Boolean(error) || tooLong} aria-describedby={`${fieldId}-help ${fieldId}-error`}
                 placeholder="Hi, I need a website for my…"
-                className="mt-2 block w-full resize-y rounded-2xl rounded-bl-sm border-2 border-transparent bg-white p-4 text-lg text-ink placeholder:text-[#6b76a0] sm:p-5"
+                className="sheet mt-2 block w-full resize-y rounded-bl-sm p-5 text-xl placeholder:text-[#6b76a0]"
               />
               <div id={`${fieldId}-error`} role="alert">
                 {(error || tooLong) && (
@@ -52,33 +71,24 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
                   </p>
                 )}
               </div>
-              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <button type="submit" disabled={isReading || tooLong} className="button-main min-w-52 px-7 text-lg">{isReading ? 'Reading the message' : 'Review this message'}</button>
-                <p id={`${fieldId}-help`} className="text-[0.9375rem] text-[#c3ccec]">
-                  {message.length.toLocaleString('en-IN')} of {MAX_REQUEST_LENGTH.toLocaleString('en-IN')} characters
-                </p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <button type="submit" disabled={tooLong} className="button-main min-h-14 px-8 text-xl">Review this message</button>
+                <p id={`${fieldId}-help`} className="text-[0.9375rem] text-mist">{message.length.toLocaleString('en-IN')} of {MAX_REQUEST_LENGTH.toLocaleString('en-IN')} characters</p>
               </div>
-              {isReading && <p role="status" className="mt-3 text-[#d5dcf5]">{isSlow ? 'Still reading. If the AI takes too long, BriefReady finishes with its built-in rules.' : 'Finding what the client said, then checking every quote.'}</p>}
             </form>
-
-            <p id={`${fieldId}-samples`} className="mt-6 font-semibold">No message yet? Review one of ours</p>
-            <ul aria-labelledby={`${fieldId}-samples`} className="mt-2 flex flex-wrap gap-2">
+            <p id={`${fieldId}-samples`} className="mt-8 font-semibold">No message yet? Review one of ours</p>
+            <ul aria-labelledby={`${fieldId}-samples`} className="mt-3 flex flex-wrap gap-2">
               {SAMPLE_REQUESTS.map((sample) => (
-                <li key={sample.name}>
-                  <button type="button" disabled={isReading} onClick={() => onSample(sample.message)} className="min-h-11 rounded-lg border border-[#6f7dba] px-4 py-2 font-semibold text-white hover:bg-navy-raised disabled:opacity-60">
-                    {sample.name}
-                  </button>
-                </li>
+                <li key={sample.name}><button type="button" onClick={() => onSample(sample.message)} className="min-h-11 rounded-lg border border-white/45 bg-navy-raised/60 px-4 py-2 font-semibold hover:bg-white hover:text-ink">{sample.name}</button></li>
               ))}
             </ul>
-            <p className="mt-6 max-w-xl text-[0.9375rem] text-[#c3ccec]">
+            <p className="mt-7 max-w-2xl text-[0.9375rem] text-mist">
               Google’s Gemini AI reads the text you paste, and Google may use free-tier text to improve its products. Leave out names, phone numbers and anything private.
             </p>
-          </div>
-          <HeroDemo />
-        </div>
+          </>
+        )}
       </section>
-      <FoolTheCheck />
+      {!isReading && <FoolTheCheck />}
     </>
   );
 }

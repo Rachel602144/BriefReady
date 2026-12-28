@@ -24,7 +24,8 @@ async function review(page: Page, message: string) {
 }
 const copied = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 const group = (page: Page, status: string) => page.locator(`#review [data-status="${status}"]`);
-const count = (page: Page) => page.getByTestId('project-count').locator('visible=true');
+const count = (page: Page) => page.getByTestId('project-count');
+const showList = (page: Page) => page.getByRole('button', { name: 'Show all as a list' }).click();
 
 test('a judge can go from a pasted message to a copied brief without help', async ({ page }) => {
   await page.goto('/');
@@ -66,13 +67,37 @@ test('a judge can go from a pasted message to a copied brief without help', asyn
 test('the example on the home page counts down from 81 to 1', async ({ page }) => {
   await page.goto('/');
   const demo = page.getByRole('region', { name: 'Example you can try' });
+  await demo.getByRole('button', { name: '₹25,000' }).click();
+  await expect(demo.getByRole('heading', { name: '₹25,000. For which project?' })).toBeVisible();
+  await expect(demo.getByTestId('hero-count')).toHaveText('81');
   for (const [choice, left] of [['In about a month', '27'], ['Order or book online', '9'], ['Bold and colourful', '3'], ['I will send everything', '1']] as const) {
     await demo.getByRole('button', { name: choice }).click();
     await expect(demo.getByTestId('hero-count')).toHaveText(left);
   }
   await expect(demo).toContainText('Launch date: In about a month');
   await demo.getByRole('button', { name: 'Start again' }).click();
-  await expect(demo.getByTestId('hero-count')).toHaveText('81');
+  await expect(demo.getByRole('heading', { name: 'What would you charge?' })).toBeVisible();
+});
+
+test('questions can be answered with the keyboard alone, and the page keeps the focus', async ({ page }) => {
+  await review(page, BAKERY);
+  await page.locator('#questions').scrollIntoViewIfNeeded();
+  await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto'; document.querySelector('#questions')!.scrollIntoView(); });
+  await page.keyboard.press('2');
+  await expect(page.locator('#brief [data-line="launch_date"]').getByRole('textbox')).toHaveValue('In 2 to 3 weeks');
+  await expect(page.getByRole('heading', { name: 'What should people be able to do on the bakery website?' })).toBeFocused();
+  await page.keyboard.press('1');
+  await expect(count(page)).toHaveText('9');
+  await expect(page.getByRole('heading', { name: 'When you say “modern”' })).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByRole('heading', { name: 'What should people be able to do on the bakery website?' })).toBeVisible();
+});
+
+test('people who ask for less motion get plain numbers and no moving sky', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await review(page, BAKERY);
+  await expect(count(page)).toHaveCSS('opacity', '1');
+  await expect(page.locator('html')).not.toHaveAttribute('data-sky', 'on');
 });
 
 test('nobody can lie past the check', async ({ page }) => {
@@ -158,6 +183,7 @@ test('treats orders and code inside a message as plain text', async ({ page }) =
 
 test('labels can be corrected and undone, and lines added and removed', async ({ page }) => {
   await review(page, BAKERY);
+  await showList(page);
   await page.getByRole('button', { name: 'Mark Page count as unclear' }).click();
   await expect(page.locator('#questions')).toContainText('You wrote “5 pages”. What exactly do you need here?');
   await page.locator('#point-scope_size').getByRole('button', { name: 'Undo' }).click();
@@ -172,6 +198,7 @@ test('labels can be corrected and undone, and lines added and removed', async ({
 
 test('a refresh keeps the work, and starting over clears it', async ({ page }) => {
   await review(page, BAKERY);
+  await showList(page);
   await page.getByRole('button', { name: 'Clean and minimal' }).click();
   await page.reload();
   await expect(page.locator('#brief [data-line="look"]').getByRole('textbox')).toHaveValue('Clean and minimal');
@@ -185,6 +212,7 @@ test('a brief can be saved, opened elsewhere, changed and deleted', async ({ pag
   await review(page, BAKERY);
   await page.getByRole('button', { name: 'Save and get a link' }).click();
   const link = (await page.getByText(/\/b\/[\w-]{32}$/).textContent())!;
+  await showList(page);
   await page.getByRole('button', { name: 'Clean and minimal' }).click();
   await expect(page.getByText('All changes saved')).toBeVisible();
 

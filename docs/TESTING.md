@@ -9,10 +9,11 @@ Last run: 29 December 2026. This page lists what failed as well as what passed.
 | Check | Result |
 |---|---|
 | Unit tests (Vitest) | 153 of 153 pass |
-| Browser tests (Playwright), 13 flows on a laptop and a phone size | 26 of 26 pass |
+| Browser tests (Playwright), 15 flows on a laptop and a phone size | 30 of 30 pass |
 | 30 planned test requests, built-in rules | 30 of 30 as expected, 0 invented Confirmed points |
 | New messages on their **first** run, built-in rules | 4 of 12, then 4 of 12, then 4 of 10 fully as expected. 0 invented |
 | Accessibility (axe, WCAG 2.2 A and AA rules) | no problems found on 3 pages, at 2 sizes |
+| Speed of the moving sky, on a machine with no graphics card | about 57 frames a second after it lowered its own number of stars |
 | Known vulnerabilities in what we ship (`npm audit --omit=dev`) | 0 |
 
 ## The 30 planned requests
@@ -63,11 +64,11 @@ One test plays an AI that invents quotes, joins words from different sentences a
 
 ## A real quote for the wrong claim
 
-While building the "Try to lie" panel we found a hole in our own check: a made-up point such as "Home delivery" passed if it borrowed a real quote such as "5 pages". Now a quote must be about the right thing, and a name the quote does not back is replaced with the client's words. `tests/unit/claimCheck.test.ts` covers it. This works from word lists, so a clever enough lie with related words could still get through. The client's words are always shown next to the point for that reason.
+While building the panel where you play a lying AI we found a hole in our own check: a made-up point such as "Home delivery" passed if it borrowed a real quote such as "5 pages". Now a quote must be about the right thing, and a name the quote does not back is replaced with the client's words. `tests/unit/claimCheck.test.ts` covers it. This works from word lists, so a clever enough lie with related words could still get through. The client's words are always shown next to the point for that reason.
 
 ## Browser tests
 
-Paste to copied brief, the count from 81 to 1, seven lies against the check, blocked suggestions, links between quotes and message, AI busy, broken AI reply, empty, too long, offline, contradiction, script and orders inside a message, correcting and undoing, refresh, saving, opening elsewhere, deleting, accessibility, and nothing running off the side of the screen.
+Paste to copied brief, the count from 81 to 1, seven lies against the check, answering with the keyboard alone, less motion, blocked suggestions, links between quotes and message, AI busy, broken AI reply, empty, too long, offline, contradiction, script and orders inside a message, correcting and undoing, refresh, saving, opening elsewhere, deleting, accessibility, and nothing running off the side of the screen.
 
 One real bug was found this way. After a review the page sometimes did not jump to the result, because it tried before the result was drawn. It failed in 3 of 16 runs. After the fix it passed 30 of 30.
 
