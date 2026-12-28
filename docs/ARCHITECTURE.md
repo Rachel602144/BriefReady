@@ -1,0 +1,91 @@
+# How BriefReady works
+
+## The path of a message
+
+```
+message
+  ├─ AI reads it          src/lib/ai            suggests points, each with an exact quote
+  └─ rules read it        rulesReader.ts        a second reader, and the only one if the AI fails
+        ↓
+  evidence check          evidenceGate.ts       is the quote really in the message? is it vague, negated or cut short?
+        ↓
+  join both readers       reviewRequest.ts      when they disagree, the more careful label wins
+        ↓
+  find the gaps           topics.ts             a checklist for each type of project
+        ↓
+  find contradictions     conflicts.ts          neither side of a contradiction stays Confirmed
+        ↓
+  write questions         questions.ts          Critical, Important or Optional
+        ↓
+  review  →  answers and edits  →  brief        src/lib/brief
+```
+
+Everything after the readers is plain code with no randomness: the same input always gives the same result, so it can be tested.
+
+## The rule that matters: no quote, no Confirmed
+
+`checkSuggestion` in `src/lib/review/evidenceGate.ts` sees every suggestion, from either reader. A point becomes Confirmed only if all of this holds:
+
+1. Its quote is in the message, word for word. Only letter case, quote marks, dashes and spaces may differ.
+2. Its label has no number that the quote does not have.
+3. The client did not say the opposite, as in "we don't want online orders".
+4. The quote does not rest on a vague word. "modern website for my bakery" is cut down to "website for my bakery".
+5. Dates, amounts and counts contain a real date or number, and not "around" or "next month".
+6. The quote does not mislead by leaving words out (`quoteMeaning.ts`). "budget 10" grows to "budget 10 lakh", "maybe a blog" is a wish, and "our wedding is on 14 February" is not a deadline.
+7. It does not follow text that gives orders to the AI (`instructionGuard.ts`).
+
+If rule 1, 2 or 3 fails, the point is blocked. If a later one fails, it is Unclear, with the reason.
+
+**What this cannot do:** it proves that the client wrote the words. It cannot fully prove that the AI gave them the right label.
+
+## When the AI fails
+
+`readWithAi.ts` gives each model 22 seconds and all of them 45 seconds together. It tries the next model when one is busy, asks again after a broken reply, and falls back to asking for JSON in words if Google refuses the schema setting. If nothing works, the built-in rules read the message and the page says why. A failure is never dressed up as an AI result.
+
+## Original, review, changes
+
+A saved brief has three parts that never mix:
+
+| Part | Contains | Changes later? |
+|---|---|---|
+| `request` | the client's message | never |
+| `review` | points, quotes, questions, conflicts | never |
+| `changes` | answers, corrections, edits, added and removed lines | yes |
+
+The brief is worked out from `review` and `changes` each time (`buildBrief.ts`). So an edit can never overwrite what the client said, and every line can say where its words came from: the client's words, the client's answer, or an edit.
+
+The "81" is counted the same way: the biggest open questions, up to four, with three likely answers each. 3 × 3 × 3 × 3 = 81.
+
+## API
+
+All replies are JSON. Errors look like `{ "error": "a sentence for people" }`.
+
+| Call | Body | Reply |
+|---|---|---|
+| `POST /api/review` | `{ "message": "...", "useAi": true }` | the review. 400 if empty, 413 over 8,000 characters, 429 if used too often |
+| `POST /api/briefs` | `{ "review": {...}, "changes": {...} }` | 201 `{ "id": "..." }`. 400 if a Confirmed point does not match the message, 503 without a database |
+| `GET /api/briefs/:id` | | the saved brief, or 404 |
+| `PUT /api/briefs/:id` | the changes | `{ "saved": true }` |
+| `DELETE /api/briefs/:id` | | `{ "deleted": true }` |
+| `GET /api/health` | | which parts are set up |
+
+Limits per visitor in 10 minutes: 60 reviews, 12 of them with the AI, and 20 new saved briefs. After 12 AI reviews the built-in rules take over.
+
+## Where things are
+
+```
+src/lib/review    reading, evidence check, conflicts, questions. No network, no framework
+src/lib/ai        talking to Gemini and checking the shape of its reply
+src/lib/brief     the brief, the verdict, the count, copying
+src/lib/server    database, request limits, responses
+src/components    the screens
+src/app           pages and API
+tests             unit, browser and message tests
+```
+
+## Choices we made
+
+- **Two readers instead of several AI agents.** One checked step is easier to trust, test and explain.
+- **Rules as a backup.** A free AI plan runs out of quota. A judge or a freelancer should still get a useful review.
+- **A verdict in words instead of a score.** "Two critical answers are missing" can be acted on. "62% complete" cannot.
+- **No accounts.** The job takes a few minutes, and a sign-up would be the slowest part of it.

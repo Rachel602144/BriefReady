@@ -1,0 +1,97 @@
+# BriefReady
+
+Turns a vague client message into a brief both sides agree on.
+
+Paste a message like *"I need a modern website for my bakery. 5 pages. Need it quickly."* BriefReady shows what the client really said, which words can mean different things, what nobody mentioned, and the questions to send back. Then it builds an editable brief from the answers.
+
+**No quote, no Confirmed.** An AI reads the message, but it never decides what is agreed. Ordinary code looks for the client's exact words behind every point. If the words are not in the message, the point is blocked, and you can see that it was.
+
+Built by team AICA for HackTheFuture, problem statement "BriefReady: Project Brief Review".
+
+## What works in this version
+
+- Paste one message, up to 8,000 characters, in English or Hinglish. The original stays next to the review.
+- Deliverables, features, constraints, dates and responsibilities, each marked Confirmed, Unclear or Missing.
+- Every Confirmed and Unclear point shows the client's own words. Click a quote to find it in the message, and the other way round.
+- Vague words such as "modern", "ASAP" or "user-friendly" are explained and can never be Confirmed.
+- Contradictions such as "single page" and "5 pages" are shown together and become the first question.
+- Questions sorted as Critical, Important or Optional, with three likely answers each. Copy one or all of them.
+- A brief and a deliverables checklist that update with every answer. Every line can be edited, added or removed. Open points say "To be confirmed".
+- Copy as text or Markdown, or download.
+- A clear verdict, "Don't give a price yet", with a count of the different projects that still fit the message.
+- Save a brief to a private link, open it on another device, and delete it.
+- If the AI is busy, slow or offline, built-in rules read the message instead, and the page says so.
+
+What does not work yet is listed under [Known limits](#known-limits).
+
+## Run it
+
+You need Node.js 20.9 or newer.
+
+```bash
+npm install
+cp .env.example .env.local   # optional, see below
+npm run dev                  # http://localhost:3000
+```
+
+It runs with no settings at all, using the built-in rules. Two settings switch on the rest:
+
+| Setting | What it adds |
+|---|---|
+| `GEMINI_API_KEY` | AI reading. Create a key in Google AI Studio. It is used only on the server. |
+| `GEMINI_MODELS` | Models to try, in order. Optional. |
+| `DATABASE_URL` | Saved briefs. Any hosted PostgreSQL. The table is created on first use, see `db/schema.sql`. |
+
+**To publish on Vercel:** import the repository, add the settings above under Environment Variables, and deploy. Then open `/api/health` to see which parts are connected.
+
+## Test it
+
+```bash
+npm run typecheck
+npm test                                     # unit tests
+npm run requests                             # the 30 planned test requests, with the built-in rules
+npm run requests -- https://your-site        # the same 30 on a live site, with the AI
+npm run requests -- --unseen                 # 34 later messages, see docs/TESTING.md
+npm run build && npm run test:e2e            # browser tests, on laptop and phone sizes
+```
+
+Results, including what went wrong, are in [docs/TESTING.md](docs/TESTING.md). How the code fits together is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Known limits
+
+- A quote can be real and still be misread. The code proves that the client wrote the words, not that the AI understood them. That is why the words always sit next to the point and every label can be corrected.
+- The built-in rules know common English and some Hinglish. They miss indirect requests such as "something like Uber for tractors". The AI is there for those.
+- One message at a time, text only. No screenshots, voice notes or files.
+- The interface is in English.
+- The client cannot answer on a page of their own yet. You copy the questions and enter the replies.
+- Anyone with a saved link can open and edit that brief. There are no accounts.
+- The limit on requests per visitor is kept in memory, so on a serverless host it slows abuse down but does not stop it.
+- It does not suggest a price. That would be a guess.
+
+## Next: the three improvements for Round 3
+
+1. **81 to 1, as a live wall.** Today the possible projects are a number. Next they become cards you can compare, and each answer removes the ones that no longer fit.
+2. **A live client link.** The client answers by tapping on their own phone, with no app or account, and the brief updates. A history shows who decided what.
+3. **A scope change check.** Paste the client's next message after the brief is agreed, and see what is new, what changed and what contradicts it.
+
+After that: a Hindi interface, then other Indian languages.
+
+## Privacy and security
+
+- Pasted text goes to Google's Gemini when AI reading is on. Google says free-tier text may be used to improve its products, and the page tells people to leave out private details.
+- Nothing is stored on the server unless someone presses Save. Saved briefs use long random links, can be deleted at any time, and are removed after 90 days without changes.
+- Text inside a message is data, never an order. Attempts to steer the AI are crossed out, and nothing next to them can be Confirmed.
+- Keys stay on the server. Logs say whether the AI answered, never what was pasted.
+- No accounts, ads or trackers.
+
+## AI, libraries and templates we used
+
+- **In the product:** Google Gemini, only to suggest points, questions and conflicts.
+- **To make the product:** Claude, by Anthropic, was used heavily. It helped plan the work and wrote a large part of the code, tests and documents, directed by the team.
+- **Libraries:** Next.js, React, TypeScript, Tailwind CSS, Zod and node-postgres. For testing: Vitest, Playwright and axe-core.
+- **Fonts:** Unbounded and Hanken Grotesk, both under the SIL Open Font License.
+- **Templates:** none.
+
+## Team AICA
+
+Rachel Patni (team lead), Eldo John Giby and Ambuj Mishra, VIT Vellore.
