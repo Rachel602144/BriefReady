@@ -48,6 +48,29 @@ describe('mistakes the real AI made', () => {
     expect(blocked[0]?.reason).toContain('business');
   });
 
+  const HOMESTAY = 'We run a homestay in Coorg with 4 rooms and want people to book directly instead of paying commission to big sites.';
+  it('does not count hotel rooms as pages', () => {
+    const { points, blocked } = review(HOMESTAY, 'website', [point('scope_size', 'Page count', 'homestay in Coorg with 4 rooms')]);
+    expect(points.some(({ topic, status }) => topic === 'scope_size' && status !== 'missing')).toBe(false);
+    expect(blocked[0]?.reason).toContain('amount of work');
+  });
+  it('keeps a wish that shares a sentence with the business', () => {
+    const { points } = review(HOMESTAY, 'website', [point('main_job', 'Direct booking', 'want people to book directly')]);
+    expect(points.find(({ topic }) => topic === 'main_job')).toMatchObject({ status: 'confirmed' });
+  });
+  it('does not list a question to the freelancer as a point', () => {
+    const { points, blocked } = review('An app for tractors. Cost effective solution needed. Let me know timeline.', 'mobile_app', [
+      point('launch_date', 'Launch date', 'Let me know timeline', { isVague: true }), point('constraint', 'Cost effective', 'Cost effective', { isVague: true }),
+    ]);
+    expect(blocked[0]?.reason).toContain('asking you');
+    expect(points.filter(({ quotes }) => quotes.some(({ text }) => text === 'Cost effective'))).toMatchObject([{ topic: 'budget', status: 'unclear' }]);
+  });
+  it('does not list the same amounts twice', () => {
+    const { points } = review('Mere gym ke liye hafte me 3 reels aur 2 posts.', 'marketing', [point('feature', '3 reels aur 2 posts', 'hafte me 3 reels aur 2 posts')]);
+    expect(points.filter(({ topic }) => topic === 'feature')).toHaveLength(1);
+    expect(points.filter(({ topic }) => topic === 'scope_size')).toHaveLength(0);
+  });
+
   it('still confirms real looks, audiences and lengths', () => {
     const { points } = review('Video for parents, 90 seconds, black and gold, elegant.', 'video', [
       point('look', 'Look', 'black and gold'), point('look', 'Look', 'elegant'), point('audience', 'Audience', 'for parents'), point('duration', 'Length', '90 seconds'),

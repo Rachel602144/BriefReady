@@ -30,8 +30,12 @@ const ABOUT_THE_BUILD: ReadonlySet<TopicId> = new Set<TopicId>(['feature', 'deli
 /** "I run a pet grooming place" is who they are, not what they want. */
 function describesTheBusiness(message: string, span: QuoteSpan): boolean {
   const before = message.slice(clauseAround(message, span).start, span.start);
-  return /\b(?:i|we)(?: (?:both|also|currently|already))? (?:run|own|have|operate|manage|sell|are|am|started)\b(?:(?! want| need| looking).)*$/i.test(before) && !namesSomethingToBuild(span.text);
+  return /\b(?:i|we)(?: (?:both|also|currently|already))? (?:run|own|have|operate|manage|sell|are|am|started)\b(?:(?! want| need| looking).)*$/i.test(before) && !namesSomethingToBuild(span.text)
+    && !/\b(?:want|need|should|must|can|could|able|looking|would)\b/i.test(span.text);
 }
+
+/** "Let me know timeline" is a question for the freelancer. It says nothing about what the client wants. */
+const ASKS_THE_FREELANCER = /\b(?:let me know|tell me|share your|send (?:me )?your|what(?:['’]s| is| are) your|how (?:much|long|soon) (?:will|would|do|can|is|does)|kitna (?:lagega|loge|time))\b/i;
 
 /** "not too fancy" is a taste, not a clear no. */
 const A_MATTER_OF_DEGREE = /\bnot (?:too|very|so|overly|that|really)\b/i;
@@ -91,13 +95,17 @@ function trimSmallWords(message: string, span: QuoteSpan): QuoteSpan {
   return spanAt(message, span.start + leading, Math.max(span.start + leading, span.end - trailing));
 }
 
-export function checkSuggestion(message: string, suggested: SuggestedPoint, foundBy: 'ai' | 'rules'): CheckResult {
-  const block = (reason: string): CheckResult => ({ blocked: { label: suggested.label, claimedQuote: suggested.quote, reason } });
+export function checkSuggestion(message: string, original: SuggestedPoint, foundBy: 'ai' | 'rules'): CheckResult {
+  const block = (reason: string): CheckResult => ({ blocked: { label: original.label, claimedQuote: original.quote, reason } });
 
-  if (!suggested.quote.trim()) return block('No quote was given, so there is no proof.');
-  const exact = findQuote(message, suggested.quote);
+  if (!original.quote.trim()) return block('No quote was given, so there is no proof.');
+  const exact = findQuote(message, original.quote);
   if (!exact) return block('The client never wrote these words.');
   const found = withWholeNumbers(message, exact);
+
+  // "cost effective" is about the budget, whatever the AI files it under.
+  const vagueTopic = foundBy === 'ai' && NAMED_BY_READER.has(original.topic) && !original.isExclusion && found.text.split(/\s+/).length <= 4 ? findVagueWords(found.text)[0]?.word.topic : undefined;
+  const suggested = vagueTopic ? { ...original, topic: vagueTopic } : original;
 
   const needsHonestLabel = foundBy === 'ai' && NAMED_BY_READER.has(suggested.topic);
   const base = {
@@ -127,6 +135,7 @@ export function checkSuggestion(message: string, suggested: SuggestedPoint, foun
   }
 
   if (isNegated(message, found)) return block('The client said they do not want this.');
+  if (ASKS_THE_FREELANCER.test(found.text)) return block('The client is asking you this. It is not something they told you.');
   if (foundBy === 'ai' && ABOUT_THE_BUILD.has(suggested.topic) && describesTheBusiness(message, found)) return block('These words describe the client’s business, not the work.');
   const offTopic = quoteOffTopic(suggested.topic, found.text, clauseAround(message, found).text);
   if (offTopic) return block(offTopic);

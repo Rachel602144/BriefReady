@@ -46,6 +46,9 @@ function combine(aiPoints: CheckedPoint[], rulePoints: CheckedPoint[]): CheckedP
       if (twin.status === 'confirmed' && point.status === 'unclear' && !twin.isExclusion) Object.assign(twin, point, { label: twin.label });
       continue;
     }
+    const isInsideAiPoint = point.foundBy === 'rules' && point.topic === 'scope_size' && point.status === 'confirmed' && kept.some((other) => other.status === 'confirmed' && ['deliverable', 'feature'].includes(other.topic)
+      && point.quotes.every((own) => other.quotes.some((quote) => quote.start <= own.start && quote.end >= own.end)));
+    if (isInsideAiPoint) continue;
     const isCoveredFeature = point.foundBy === 'rules' && point.status === 'confirmed' && kept.some((other) => touches(other, point) && other.category === point.category
       && !(other.topic === 'project_type' && point.topic === 'scope_size'));
     const isInsideExclusion = !point.isExclusion && kept.some((other) => other.isExclusion && touches(other, point));
@@ -81,7 +84,7 @@ function isCovered(topic: TopicId, points: CheckedPoint[]): boolean {
   const excludes = (pattern: RegExp) => points.some((point) => point.isExclusion && pattern.test(point.label));
   switch (topic) {
     case 'main_job': return points.some((point) => point.status === 'confirmed' && !point.isExclusion && ['feature', 'payments', 'delivery'].includes(point.topic));
-    case 'scope_size': return points.some((point) => point.status === 'confirmed' && point.topic === 'deliverable' && point.quotes.some((quote) => /\b\d+ (?:[a-z]+ ){0,2}[a-z]+s\b/i.test(quote.text)));
+    case 'scope_size': return points.some((point) => point.status === 'confirmed' && ['deliverable', 'feature'].includes(point.topic) && point.quotes.some((quote) => /\b\d+ (?:[a-z]+ ){0,2}[a-z]+s\b/i.test(quote.text)));
     case 'accounts': return excludes(/log ?in|account|sign/i);
     case 'payments': return excludes(/pay/i);
     default: return false;
