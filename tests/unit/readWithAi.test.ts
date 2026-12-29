@@ -53,8 +53,8 @@ describe('readWithAi', () => {
   it('asks again in plain words when the schema setting is refused', async () => {
     replies = [{ status: 400 }, { text: `\`\`\`json\n${goodReply}\n\`\`\`` }];
     expect((await readWithAi('hello')).reading?.model).toBe('model-one');
-    expect(received[0]!.body.generationConfig).toBeDefined();
-    expect(received[1]!.body.generationConfig).toBeUndefined();
+    expect(received[0]!.body.generationConfig).toHaveProperty('responseJsonSchema');
+    expect(received[1]!.body.generationConfig).toEqual({ responseMimeType: 'application/json' });
     expect(JSON.stringify(received[1]!.body.systemInstruction)).toContain('Reply with one JSON object');
   });
   it('tries again when the reply is broken JSON', async () => {

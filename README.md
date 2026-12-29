@@ -38,7 +38,7 @@ cp .env.example .env.local   # optional, see below
 npm run dev                  # http://localhost:3000
 ```
 
-It runs with no settings at all, using the built-in rules. Two settings switch on the rest:
+It runs with no settings at all, using the built-in rules. These settings switch on the rest:
 
 | Setting | What it adds |
 |---|---|

@@ -2,10 +2,13 @@ import type { AiReading } from '@/lib/review/reviewRequest';
 import { AiFailure, askGemini, type AiFailureKind, type FormatMode } from './gemini';
 import { parseReaderReply } from './readerSchema';
 
-const TIME_PER_ATTEMPT_MS = 22_000;
-const TOTAL_TIME_MS = 45_000;
+const TIME_PER_ATTEMPT_MS = 15_000;
+const TOTAL_TIME_MS = 40_000;
 const SMALLEST_USEFUL_TIME_MS = 4_000;
-const DEFAULT_MODELS = 'gemini-3.8-flash,gemini-3.5-flash-lite';
+/** On the free plan the Lite models allow 500 requests a day each, the others only 20. So the Lite ones go first. */
+const DEFAULT_MODELS = 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.6-flash';
+/** Models that refused the schema setting, so later requests do not waste a call finding out again. */
+const wantsFormatInWords = new Set<string>();
 
 export type AiOutcome = { reading: AiReading; reason: null } | { reading: null; reason: string };
 
@@ -34,7 +37,7 @@ export async function readWithAi(message: string): Promise<AiOutcome> {
   const deadline = Date.now() + TOTAL_TIME_MS;
   let lastFailure: AiFailureKind = 'unreachable';
   for (const model of configuredModels()) {
-    let mode: FormatMode = 'schema';
+    let mode: FormatMode = wantsFormatInWords.has(model) ? 'prompt' : 'schema';
     for (let attempt = 1; attempt <= 2; attempt++) {
       const timeLeft = deadline - Date.now();
       if (timeLeft < SMALLEST_USEFUL_TIME_MS) return { reading: null, reason: REASONS[lastFailure] };
@@ -45,7 +48,7 @@ export async function readWithAi(message: string): Promise<AiOutcome> {
         lastFailure = error instanceof AiFailure ? error.kind : 'unusable';
         // Logs say what failed, never what the client wrote.
         console.warn(`[ai] ${model} attempt ${attempt}: ${error instanceof AiFailure ? error.message : 'reply was not valid JSON'}`);
-        if (lastFailure === 'bad_format') mode = 'prompt';
+        if (lastFailure === 'bad_format') { mode = 'prompt'; wantsFormatInWords.add(model); }
         else if (lastFailure !== 'unusable') break;
       }
     }

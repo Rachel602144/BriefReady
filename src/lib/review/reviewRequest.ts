@@ -61,7 +61,9 @@ function combine(aiPoints: CheckedPoint[], rulePoints: CheckedPoint[]): CheckedP
     const confirmed = sameTopic.filter((point) => point.status === 'confirmed');
     if (confirmed.length > 0) {
       result.push(...confirmed.filter((point, position) => topic !== 'project_type' || position === 0));
-      continue;
+      // "black and gold" settles the colours, but "modern" next to it is still open.
+      if (topic !== 'look' || confirmed.length === sameTopic.length) continue;
+      sameTopic.splice(0, sameTopic.length, ...sameTopic.filter((point) => point.status !== 'confirmed'));
     }
     // "modern", "sleek" and "professional" are one open question about the look, not three.
     const [first, ...others] = sameTopic;
@@ -99,6 +101,17 @@ function withIds(points: CheckedPoint[]): ReviewPoint[] {
   });
 }
 
+const IS_A_LENGTH = /\d|\b(?:sec|min|hour|short|long|half)/i;
+/** Only videos have a length. An AI that files "quickly" under length means the deadline. */
+function withRightTopics(reading: AiReading, projectType: ProjectType): ReaderResult {
+  const meansDeadline = (topic: TopicId, words: string) => topic === 'duration' && (projectType !== 'video' || !IS_A_LENGTH.test(words));
+  return {
+    ...reading.result,
+    points: reading.result.points.map((point) => (meansDeadline(point.topic, point.quote) ? { ...point, topic: 'launch_date' as const } : point)),
+    questions: reading.result.questions.map((question) => (projectType !== 'video' && question.topic === 'duration' ? { ...question, topic: 'launch_date' as const } : question)),
+  };
+}
+
 /**
  * Turns a client's message into a review.
  * `aiReading` is null when the AI is not available, and the built-in rules do the reading instead.
@@ -107,10 +120,10 @@ export function reviewRequest(message: string, aiReading: AiReading | null, fall
   const instructionAttempts = findInstructionAttempts(message);
   const rules = readWithRules(message);
   const fromRules = checkAll(message, rules.points, 'rules', instructionAttempts);
-  const fromAi = aiReading ? checkAll(message, aiReading.result.points, 'ai', instructionAttempts) : null;
-
   const aiType = aiReading?.result.projectType;
   const projectType = aiType && aiType !== 'other' ? aiType : rules.projectType;
+  const aiResult = aiReading ? withRightTopics(aiReading, projectType) : null;
+  const fromAi = aiResult ? checkAll(message, aiResult.points, 'ai', instructionAttempts) : null;
 
   const found = combine(fromAi?.accepted ?? [], fromRules.accepted);
   const statusOrder = { confirmed: 0, unclear: 1, missing: 2 };
@@ -126,9 +139,9 @@ export function reviewRequest(message: string, aiReading: AiReading | null, fall
         || (first.point.quotes[0]?.start ?? first.position + 1e6) - (second.point.quotes[0]?.start ?? second.position + 1e6))
       .map(({ point }) => point),
   );
-  const conflicts = findConflicts(message, found, aiReading?.result.conflicts ?? []).map((conflict, position) => ({ ...conflict, id: `conflict-${position + 1}` }));
+  const conflicts = findConflicts(message, found, aiResult?.conflicts ?? []).map((conflict, position) => ({ ...conflict, id: `conflict-${position + 1}` }));
   const points = sortedPoints.map((point) => withoutFalseCertainty(point, conflicts));
-  const questions = writeQuestions(projectType, points, conflicts, aiReading?.result.questions ?? []);
+  const questions = writeQuestions(projectType, points, conflicts, aiResult?.questions ?? []);
 
   const blocked = fromAi?.blocked ?? [];
   return {

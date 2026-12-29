@@ -1,6 +1,7 @@
 import { honestLabel, quoteOffTopic } from './claimCheck';
 import { clauseAround, findQuote, isNegated, numbersIn, spanAt } from './quotes';
 import { findHedge, HEDGED_REASON, isProbablyAnotherAmount, otherDateMeaning, withWholeNumbers } from './quoteMeaning';
+import { namesSomethingToBuild } from './rulesReader';
 import { TOPIC_CATEGORY } from './topics';
 import type { BlockedSuggestion, QuoteSpan, ReviewPoint, SuggestedPoint, TopicId } from './types';
 import { findVagueWords } from './vagueWords';
@@ -24,6 +25,11 @@ const HAS_CALENDAR_WORD = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)
 const LOOSE_TIME = /\bnext (?:week|month|year)\b|\bthis month\b|\b(?:few|couple)\b/i;
 const APPROXIMATE_BEFORE = /\b(?:about|around|approx(?:imately)?|roughly|maybe|nearly|up ?to|at least|minimum|lagbhag)\s+$/i;
 const SMALL_WORDS = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'our', 'your', 'very', 'must', 'should', 'need', 'want', 'look', 'looking', 'but', 'really', 'have', 'please', 'super', 'also']);
+
+/** "not too fancy" is a taste, not a clear no. */
+const A_MATTER_OF_DEGREE = /\bnot (?:too|very|so|overly|that|really)\b/i;
+/** A look can only be checked if it names colours, fonts or files. "vintage" and "elegant" are up to the reader. */
+const CHECKABLE_LOOK = /#[0-9a-f]{3,8}\b|\b(?:black|white|red|blue|navy|green|yellow|orange|purple|pink|brown|gold|silver|gr[ea]y|beige|cream|maroon|teal|turquoise|monochrome|font|serif|helvetica|arial|roboto|dark mode|light mode|figma|brand (?:guide(?:line)?s?|colou?rs?|book)|attached|a[3-6] size|portrait|landscape|square)\b/i;
 
 /** Topics where "confirmed" only makes sense if the quote contains a real number or date. */
 function missingPrecision(message: string, topic: TopicId, span: QuoteSpan): string | null {
@@ -91,17 +97,24 @@ export function checkSuggestion(message: string, suggested: SuggestedPoint, foun
     topic: suggested.topic, category: TOPIC_CATEGORY[suggested.topic], isExclusion: suggested.isExclusion, foundBy,
     label: needsHonestLabel ? honestLabel(suggested.label.trim(), found, suggested.isExclusion) : suggested.label.trim(),
   };
-  const unclear = (span: QuoteSpan, reason: string): CheckResult => ({ accepted: { ...base, status: 'unclear', quotes: [span], reason } });
+  const unclear = (span: QuoteSpan, reason: string): CheckResult => ({ accepted: { ...base, isExclusion: false, status: 'unclear', quotes: [span], reason } });
 
   const unsupportedNumber = [...numbersIn(suggested.label)].find((number) => !numbersIn(found.text).has(number));
   if (unsupportedNumber) return block(`The number ${unsupportedNumber} is not in the client’s words.`);
+
+  const degree = clauseAround(message, found).text.match(A_MATTER_OF_DEGREE);
+  if (degree && A_MATTER_OF_DEGREE.test(message.slice(Math.max(0, found.start - 12), found.end))) {
+    const start = message.lastIndexOf(degree[0], found.end);
+    return unclear(start >= 0 && start < found.start ? spanAt(message, start, found.end) : found, 'This says how much, not what. Two people will draw the line in different places.');
+  }
 
   if (suggested.isExclusion) {
     // Show the whole thought, so "don't" is always visible next to what is not wanted.
     const includesNegation = isNegated(`no ${found.text}`, { start: 3, end: 3 + found.text.length, text: found.text }) && /\b(?:no|not|don['’]?t|without|avoid|never|nahi)\b/i.test(found.text);
     if (!includesNegation && !isNegated(message, found)) return block('The client did not say they don’t want this.');
     const quote = includesNegation ? found : clauseAround(message, found);
-    return { accepted: { ...base, status: 'confirmed', quotes: [quote], reason: '' } };
+    const label = /^not wanted/i.test(base.label) ? base.label : `Not wanted: ${base.label.charAt(0).toLowerCase()}${base.label.slice(1)}`;
+    return { accepted: { ...base, topic: 'constraint', category: TOPIC_CATEGORY.constraint, label, status: 'confirmed', quotes: [quote], reason: '' } };
   }
 
   if (isNegated(message, found)) return block('The client said they do not want this.');
@@ -124,5 +137,7 @@ export function checkSuggestion(message: string, suggested: SuggestedPoint, foun
     const vague = findVagueWords(found.text)[0]!;
     return unclear(found, vague.word.consequence);
   }
+  if (suggested.topic === 'look' && !CHECKABLE_LOOK.test(solidQuote.text)) return unclear(found, 'Two people can picture completely different designs, and the first draft gets rejected.');
+  if (suggested.topic === 'project_type' && !namesSomethingToBuild(solidQuote.text)) return unclear(found, 'These words describe the client’s business, not what you should make.');
   return { accepted: { ...base, status: 'confirmed', quotes: [solidQuote], reason: '' } };
 }

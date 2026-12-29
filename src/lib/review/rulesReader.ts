@@ -27,6 +27,10 @@ const PROJECT_TYPE_PATTERNS: [ProjectType, RegExp][] = [
   ['automation', /\b(?:automat(?:ion|e)(?: script)?|scrap(?:er|ing)|python script|script|excel (?:sheet|macro|dashboard)|power ?bi dashboard|data (?:entry|analysis|cleaning)|chat ?bot|bot)\b/gi],
 ];
 
+const OTHER_WORK = /\b(?:web ?sites?|sites?|apps?|software|systems?|bots?|designs?|logos?|videos?|photo ?shoots?|content|articles?|translations?|course|presentation|slides|report|research|model|games?|plugin|extension|api|tool|pages?|illustrations?|animations?|music|audio|voice ?over|campaign|seo|script|spreadsheet|template|sheet|prototype|theme|widget|catalogue|dashboard|portal|platform)\b/i;
+/** "pet grooming place" is the client's business. "website for my bakery" is something to build. */
+export const namesSomethingToBuild = (text: string) => OTHER_WORK.test(text) || PROJECT_TYPE_PATTERNS.some(([, pattern]) => new RegExp(pattern.source, 'i').test(text));
+
 const CHANNELS_LABEL = 'Channels';
 export const COLOURS_LABEL = 'Colours';
 

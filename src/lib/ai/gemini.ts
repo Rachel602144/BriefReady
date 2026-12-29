@@ -16,6 +16,14 @@ interface GeminiReply {
 
 const DEFAULT_ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta';
 
+/** Google's own words about a refused request, as long as they do not repeat the client's message. */
+async function whyRefused(response: Response, message: string): Promise<string> {
+  const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null;
+  const detail = body?.error?.message?.replace(/\s+/g, ' ').slice(0, 300) ?? '';
+  const repeatsMessage = message.length >= 12 && Array.from({ length: Math.ceil(message.length / 12) }, (_, part) => message.slice(part * 12, part * 12 + 12)).some((part) => part.length === 12 && detail.includes(part));
+  return repeatsMessage ? 'reason not logged' : detail;
+}
+
 /** `schema` lets Google enforce the reply format. `prompt` only describes it in words, for models that refuse the schema setting. */
 export type FormatMode = 'schema' | 'prompt';
 
@@ -33,7 +41,7 @@ export async function askGemini(message: string, model: string, apiKey: string, 
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: mode === 'schema' ? READER_INSTRUCTIONS : READER_INSTRUCTIONS + FORMAT_IN_WORDS }] },
         contents: [{ role: 'user', parts: [{ text: wrapMessage(message, crypto.randomUUID()) }] }],
-        ...(mode === 'schema' && { generationConfig: { responseFormat: { text: { mimeType: 'application/json', schema: READER_JSON_SCHEMA } } } }),
+        generationConfig: { responseMimeType: 'application/json', ...(mode === 'schema' && { responseJsonSchema: READER_JSON_SCHEMA }) },
       }),
     });
   } catch (error) {
@@ -42,7 +50,7 @@ export async function askGemini(message: string, model: string, apiKey: string, 
   }
 
   if (response.status === 429 || response.status >= 500) throw new AiFailure('busy', `${model} answered ${response.status}`);
-  if (response.status === 400 && mode === 'schema') throw new AiFailure('bad_format', `${model} answered 400 to the schema request`);
+  if (response.status === 400 && mode === 'schema') throw new AiFailure('bad_format', `${model} answered 400: ${await whyRefused(response, message)}`);
   if (!response.ok) throw new AiFailure('rejected', `${model} answered ${response.status}`);
 
   const body = (await response.json().catch(() => null)) as GeminiReply | null;

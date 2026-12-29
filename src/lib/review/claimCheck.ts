@@ -13,6 +13,7 @@ const BARE_COUNT = /^\W*\d[\d,]*\s+[a-z]+\W*$/i;
 const HAS_DIGIT = /\d/;
 
 const CUES: Partial<Record<TopicId, { about: string; words: RegExp }>> = {
+  audience: { about: 'who it is for', words: /customer|client|user|people|student|parent|member|teacher|patient|visitor|reader|viewer|audience|buyer|guest|donor|farmer|employee|staff|team|compan|business|owner|adult|teen|child|kids?|famil|women|men\b|girl|boy|senior|tourist|couple|age[ds]?\b|professionals|freelancer|\bfor (?:the )?[a-z]+s\b/i },
   file_formats: { about: 'file formats', words: /\b(?:png|jpe?g|svg|pdf|ai|psd|eps|mp4|mov|gif|webp|figma|docx?|pptx?|xlsx?|excel|csv|formats?|files?|vector|print|editable)\b/i },
   accounts: { about: 'who logs in', words: /log ?in|log on|account|sign ?-?(?:up|in)|user|member|register|password|admin|profile|student|staff|otp/i },
   payments: { about: 'payments', words: /pay|razorpay|stripe|upi|card|cash|\bcod\b|gateway|checkout|subscription|donat|paisa|paise|fees?/i },
@@ -43,7 +44,8 @@ export function quoteOffTopic(topic: TopicId, quote: string, clause: string): st
     case 'look': return BARE_COUNT.test(quote) || MONEY.test(quote) ? nothingAbout('the look') : null;
     default: {
       const cue = CUES[topic];
-      return cue && !cue.words.test(clause) ? nothingAbout(cue.about) : null;
+      // An audience has to be named in the quote itself. Nearly every message mentions customers somewhere.
+      return cue && !cue.words.test(topic === 'audience' ? quote : clause) ? nothingAbout(cue.about) : null;
     }
   }
 }
