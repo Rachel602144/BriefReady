@@ -30,14 +30,14 @@ export type FormatMode = 'schema' | 'prompt';
 const FORMAT_IN_WORDS = `\n\nReply with one JSON object and nothing else. It must follow this JSON schema:\n${JSON.stringify(READER_JSON_SCHEMA)}`;
 
 /** Sends one message to one Gemini model and returns its raw reply text. */
-export async function askGemini(message: string, model: string, apiKey: string, timeoutMs: number, mode: FormatMode = 'schema'): Promise<string> {
+export async function askGemini(message: string, model: string, apiKey: string, timeoutMs: number, mode: FormatMode = 'schema', stop?: AbortSignal): Promise<string> {
   const endpoint = process.env.GEMINI_ENDPOINT || DEFAULT_ENDPOINT;
   let response: Response;
   try {
     response = await fetch(`${endpoint}/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      signal: AbortSignal.timeout(timeoutMs),
+      signal: stop ? AbortSignal.any([AbortSignal.timeout(timeoutMs), stop]) : AbortSignal.timeout(timeoutMs),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: mode === 'schema' ? READER_INSTRUCTIONS : READER_INSTRUCTIONS + FORMAT_IN_WORDS }] },
         contents: [{ role: 'user', parts: [{ text: wrapMessage(message, crypto.randomUUID()) }] }],

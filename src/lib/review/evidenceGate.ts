@@ -26,6 +26,13 @@ const LOOSE_TIME = /\bnext (?:week|month|year)\b|\bthis month\b|\b(?:few|couple)
 const APPROXIMATE_BEFORE = /\b(?:about|around|approx(?:imately)?|roughly|maybe|nearly|up ?to|at least|minimum|lagbhag)\s+$/i;
 const SMALL_WORDS = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'our', 'your', 'very', 'must', 'should', 'need', 'want', 'look', 'looking', 'but', 'really', 'have', 'please', 'super', 'also']);
 
+const ABOUT_THE_BUILD: ReadonlySet<TopicId> = new Set<TopicId>(['feature', 'deliverable', 'main_job']);
+/** "I run a pet grooming place" is who they are, not what they want. */
+function describesTheBusiness(message: string, span: QuoteSpan): boolean {
+  const before = message.slice(clauseAround(message, span).start, span.start);
+  return /\b(?:i|we)(?: (?:both|also|currently|already))? (?:run|own|have|operate|manage|sell|are|am|started)\b(?:(?! want| need| looking).)*$/i.test(before) && !namesSomethingToBuild(span.text);
+}
+
 /** "not too fancy" is a taste, not a clear no. */
 const A_MATTER_OF_DEGREE = /\bnot (?:too|very|so|overly|that|really)\b/i;
 /** A look can only be checked if it names colours, fonts or files. "vintage" and "elegant" are up to the reader. */
@@ -105,7 +112,9 @@ export function checkSuggestion(message: string, suggested: SuggestedPoint, foun
   const degree = clauseAround(message, found).text.match(A_MATTER_OF_DEGREE);
   if (degree && A_MATTER_OF_DEGREE.test(message.slice(Math.max(0, found.start - 12), found.end))) {
     const start = message.lastIndexOf(degree[0], found.end);
-    return unclear(start >= 0 && start < found.start ? spanAt(message, start, found.end) : found, 'This says how much, not what. Two people will draw the line in different places.');
+    const span = start >= 0 && start < found.start ? spanAt(message, start, found.end) : found;
+    const topic = suggested.isExclusion ? 'look' : suggested.topic;
+    return { accepted: { ...base, topic, category: TOPIC_CATEGORY[topic], isExclusion: false, status: 'unclear', quotes: [span], reason: 'This says how much, not what. Two people will draw the line in different places.' } };
   }
 
   if (suggested.isExclusion) {
@@ -118,6 +127,7 @@ export function checkSuggestion(message: string, suggested: SuggestedPoint, foun
   }
 
   if (isNegated(message, found)) return block('The client said they do not want this.');
+  if (foundBy === 'ai' && ABOUT_THE_BUILD.has(suggested.topic) && describesTheBusiness(message, found)) return block('These words describe the client’s business, not the work.');
   const offTopic = quoteOffTopic(suggested.topic, found.text, clauseAround(message, found).text);
   if (offTopic) return block(offTopic);
   if (suggested.isVague && suggested.topic !== 'launch_date') return unclear(found, suggested.reason.trim() || 'These words can mean different things to different people.');

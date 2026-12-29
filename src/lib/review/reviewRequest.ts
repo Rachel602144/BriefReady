@@ -2,7 +2,7 @@ import { contradictionOf, findConflicts } from './conflicts';
 import { checkSuggestion, type CheckedPoint } from './evidenceGate';
 import { findInstructionAttempts, followsInstructionAttempt } from './instructionGuard';
 import { writeQuestions } from './questions';
-import { spansOverlap } from './quotes';
+import { numbersIn, spansOverlap } from './quotes';
 import { readWithRules } from './rulesReader';
 import { CHECKLISTS, MANY_PER_REQUEST, TOPIC_CATEGORY, topicText } from './topics';
 import type { BlockedSuggestion, ProjectType, QuoteSpan, ReaderResult, Review, ReviewConflict, ReviewPoint, SuggestedPoint, TopicId } from './types';
@@ -62,8 +62,12 @@ function combine(aiPoints: CheckedPoint[], rulePoints: CheckedPoint[]): CheckedP
     if (confirmed.length > 0) {
       result.push(...confirmed.filter((point, position) => topic !== 'project_type' || position === 0));
       // "black and gold" settles the colours, but "modern" next to it is still open.
-      if (topic !== 'look' || confirmed.length === sameTopic.length) continue;
-      sameTopic.splice(0, sameTopic.length, ...sameTopic.filter((point) => point.status !== 'confirmed'));
+      // A second amount or date is never dropped either, because it may contradict the first.
+      const settled = new Set(confirmed.flatMap((point) => point.quotes.flatMap((quote) => [...numbersIn(quote.text)])));
+      const hasOtherNumber = (point: CheckedPoint) => point.quotes.some((quote) => [...numbersIn(quote.text)].some((number) => !settled.has(number)));
+      const stillOpen = sameTopic.filter((point) => point.status !== 'confirmed' && (topic === 'look' || hasOtherNumber(point)));
+      if (stillOpen.length === 0) continue;
+      sameTopic.splice(0, sameTopic.length, ...stillOpen);
     }
     // "modern", "sleek" and "professional" are one open question about the look, not three.
     const [first, ...others] = sameTopic;
@@ -77,6 +81,7 @@ function isCovered(topic: TopicId, points: CheckedPoint[]): boolean {
   const excludes = (pattern: RegExp) => points.some((point) => point.isExclusion && pattern.test(point.label));
   switch (topic) {
     case 'main_job': return points.some((point) => point.status === 'confirmed' && !point.isExclusion && ['feature', 'payments', 'delivery'].includes(point.topic));
+    case 'scope_size': return points.some((point) => point.status === 'confirmed' && point.topic === 'deliverable' && point.quotes.some((quote) => /\b\d+ (?:[a-z]+ ){0,2}[a-z]+s\b/i.test(quote.text)));
     case 'accounts': return excludes(/log ?in|account|sign/i);
     case 'payments': return excludes(/pay/i);
     default: return false;

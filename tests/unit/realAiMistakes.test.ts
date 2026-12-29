@@ -32,6 +32,22 @@ describe('mistakes the real AI made', () => {
     expect(grooming.points.find(({ topic, status }) => topic === 'project_type' && status === 'confirmed')?.quotes[0]?.text).toBe('sites');
   });
 
+  it('keeps a second budget, even when the AI called it vague', () => {
+    const { points, conflicts } = review('Our budget is Rs 15,000 for an online clothing store. Budget can go up to 50,000 if needed.', 'online_store', [
+      point('budget', 'Budget', 'Rs 15,000'), point('budget', 'Budget', 'Budget can go up to 50,000 if needed', { isVague: true }),
+    ]);
+    expect(conflicts).toHaveLength(1);
+    expect(points.filter(({ topic }) => topic === 'budget').map(({ status }) => status)).toEqual(['unclear', 'unclear']);
+  });
+  it('does not ask how much work it is when the client gave the numbers', () => {
+    const { points } = review('Need 10 Instagram posts and 4 reels per month for our yoga studio.', 'marketing', [point('deliverable', '10 Instagram posts', '10 Instagram posts'), point('deliverable', '4 reels', '4 reels')]);
+    expect(points.some(({ topic, status }) => topic === 'scope_size' && status === 'missing')).toBe(false);
+  });
+  it('does not list the client’s own business as a feature', () => {
+    const { blocked } = review(GROOMING, 'website', [point('main_job', 'Pet grooming place', 'pet grooming place')]);
+    expect(blocked[0]?.reason).toContain('business');
+  });
+
   it('still confirms real looks, audiences and lengths', () => {
     const { points } = review('Video for parents, 90 seconds, black and gold, elegant.', 'video', [
       point('look', 'Look', 'black and gold'), point('look', 'Look', 'elegant'), point('audience', 'Audience', 'for parents'), point('duration', 'Length', '90 seconds'),

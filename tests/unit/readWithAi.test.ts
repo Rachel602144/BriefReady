@@ -5,7 +5,7 @@ import { parseReaderReply } from '@/lib/ai/readerSchema';
 import { readWithAi } from '@/lib/ai/readWithAi';
 
 /** A stand-in for Google's server, so every kind of failure can be tested without a key. */
-type Reply = { status?: number; text?: string; body?: unknown };
+type Reply = { status?: number; text?: string; body?: unknown; afterMs?: number };
 let server: Server;
 let replies: Reply[] = [];
 let received: { url: string; key: string; body: Record<string, unknown> }[] = [];
@@ -22,8 +22,10 @@ beforeEach(async () => {
     request.on('end', () => {
       received.push({ url: request.url ?? '', key: String(request.headers['x-goog-api-key']), body: JSON.parse(body) });
       const reply = replies.shift() ?? { status: 500 };
-      response.writeHead(reply.status ?? 200, { 'Content-Type': 'application/json' });
-      response.end(JSON.stringify(reply.body ?? asGemini(reply.text ?? '')));
+      setTimeout(() => {
+        response.writeHead(reply.status ?? 200, { 'Content-Type': 'application/json' });
+        response.end(JSON.stringify(reply.body ?? asGemini(reply.text ?? '')));
+      }, reply.afterMs ?? 0);
     });
   });
   await new Promise<void>((resolve) => server.listen(0, resolve));
@@ -49,6 +51,13 @@ describe('readWithAi', () => {
   it('tries the next model when the first is busy', async () => {
     replies = [{ status: 429 }, { text: goodReply }];
     expect((await readWithAi('hello')).reading?.model).toBe('model-two');
+  });
+  it('asks the next model as well when the first one is slow, and takes the first answer', async () => {
+    vi.stubEnv('AI_HEAD_START_MS', '60');
+    replies = [{ text: goodReply, afterMs: 1_500 }, { text: goodReply }];
+    const started = Date.now();
+    expect((await readWithAi('hello')).reading?.model).toBe('model-two');
+    expect(Date.now() - started).toBeLessThan(1_000);
   });
   it('asks again in plain words when the schema setting is refused', async () => {
     replies = [{ status: 400 }, { text: `\`\`\`json\n${goodReply}\n\`\`\`` }];
