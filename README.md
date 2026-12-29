@@ -6,7 +6,7 @@ Paste a message like *"I need a modern website for my bakery. 5 pages. Need it q
 
 **No quote, no Confirmed.** An AI reads the message, but it never decides what is agreed. Ordinary code looks for the client's exact words behind every point. If the words are not in the message, the point is blocked, and you can see that it was.
 
-Built by team AICA for HackTheFuture, problem statement "BriefReady: Project Brief Review".
+Built for HackTheFuture, problem statement "BriefReady: Project Brief Review".
 
 ## What works in this version
 
@@ -95,7 +95,3 @@ After that: a Hindi interface, then other Indian languages.
 - **Libraries:** Next.js, React, TypeScript, Tailwind CSS, Zod and node-postgres. For testing: Vitest, Playwright and axe-core.
 - **Fonts:** Unbounded and Hanken Grotesk, both under the SIL Open Font License.
 - **Templates:** none.
-
-## Team AICA
-
-Rachel Patni (team lead), Eldo John Giby and Ambuj Mishra, VIT Vellore.
