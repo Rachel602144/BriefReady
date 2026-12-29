@@ -111,7 +111,8 @@ export function isNegated(original: string, span: QuoteSpan): boolean {
     .replace(/[\u2018\u2019]/g, "'")
     .replace(HARMLESS_NEGATION, (phrase) => ' '.repeat(phrase.length));
   // A comma followed by a new subject starts a new thought: "no blog, we need a shop".
-  const thought = before.split(/,\s*(?=(?:i|we|it|they|just|only|please|and i|and we)\b)/i).at(-1) ?? before;
+  const firstWord = span.text.match(/^\S+/)?.[0] ?? '';
+  const thought = (before + firstWord).split(/,\s*(?=(?:i|we|it|they|he|she|just|only|please|and i|and we)\b)/i).at(-1)!.replace(firstWord, '');
   const after = original.slice(span.end, clause.end);
   return NEGATION.test(thought) || /^\s+(?:is |are )?(?:not (?:needed|required|wanted|necessary)|nahi chahiye)\b/i.test(after);
 }
@@ -128,6 +129,19 @@ export function numbersIn(text: string): Set<string> {
     const token = match[0];
     if (/^\d/.test(token)) found.add(token.replace(/,/g, ''));
     else if (NUMBER_WORDS[token]) found.add(NUMBER_WORDS[token]);
+  }
+  return found;
+}
+
+const TIMES: [RegExp, number][] = [[/^\s?(?:k|thousand|haza+r)\b/i, 1_000], [/^\s?(?:lakhs?|lacs?)\b/i, 100_000], [/^\s?(?:million|mn)\b/i, 1_000_000], [/^\s?(?:crores?|cr)\b/i, 10_000_000]];
+
+/** The same numbers, plus what they add up to: "40 hazar" is 40 and also 40000. */
+export function amountsIn(text: string): Set<string> {
+  const found = numbersIn(text);
+  for (const match of text.matchAll(/\d[\d,]*(?:\.\d+)?/g)) {
+    const after = text.slice(match.index + match[0].length);
+    const times = TIMES.find(([word]) => word.test(after))?.[1];
+    if (times) found.add(String(Math.round(Number(match[0].replace(/,/g, '')) * times)));
   }
   return found;
 }

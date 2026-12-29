@@ -88,6 +88,39 @@ describe('mistakes the real AI made', () => {
     expect(points.find(({ topic }) => topic === 'finished_when')).toMatchObject({ status: 'confirmed' });
   });
 
+  it('does not take a question for an agreement', () => {
+    const { points } = review('Edit my podcast. 6 episodes. I will send raw audio. 2 rounds of changes included?', 'video', [
+      point('revisions', 'Rounds of changes', '2 rounds of changes'), point('scope_size', 'Page count', '6 episodes'),
+    ]);
+    expect(points.find(({ topic }) => topic === 'revisions')).toMatchObject({ status: 'unclear', reason: 'The client is asking about this, so it is not agreed yet.' });
+    expect(points.find(({ topic }) => topic === 'scope_size')).toMatchObject({ status: 'confirmed', label: 'Amount of work' });
+    expect(points.find(({ topic }) => topic === 'content_owner')).toMatchObject({ status: 'confirmed' });
+  });
+  it('still confirms what a client orders in a question', () => {
+    const { points } = review('Can you build a website with 5 pages by 12 May?', 'website', [point('scope_size', 'Page count', '5 pages')]);
+    expect(points.filter(({ status }) => status === 'confirmed').map(({ topic }) => topic)).toEqual(expect.arrayContaining(['scope_size', 'launch_date']));
+  });
+  it('sees when only half of the material is ready', () => {
+    const { points } = review('Redesign our brochure. Text is ready, photos are not. Print deadline is 8 January.', 'design', [point('content_owner', 'Photos and text', 'Text is ready')]);
+    const content = points.find(({ topic }) => topic === 'content_owner');
+    expect(content).toMatchObject({ status: 'unclear' });
+    expect(content!.quotes[0]!.text).toBe('Text is ready, photos are not');
+  });
+  it('does not call a budget agreed when it can go higher', () => {
+    const { points } = review('I want a website. Budget is 20,000 but can go higher for the right person.', 'website', [point('budget', 'Budget', 'Budget is 20,000')]);
+    expect(points.find(({ topic }) => topic === 'budget')).toMatchObject({ status: 'unclear' });
+  });
+  it('reads "40 hazar" as 40,000, and "every night" as how often', () => {
+    const { points, blocked } = review('Script that runs every night. Budget 40 hazar.', 'automation', [point('budget', 'Budget ₹40,000', '40 hazar'), point('launch_date', 'Delivery date', 'every night', { isVague: true })]);
+    expect(points.find(({ topic }) => topic === 'budget')).toMatchObject({ status: 'confirmed' });
+    expect(points.find(({ topic }) => topic === 'launch_date')).toMatchObject({ status: 'missing' });
+    expect(blocked).toHaveLength(1);
+  });
+  it('does not carry a "no" over to the next thought', () => {
+    const { blocked } = review('App for my tiffin service. No online payment, they pay me cash every month.', 'mobile_app', [point('payments', 'Cash payment', 'they pay me cash every month')]);
+    expect(blocked).toHaveLength(0);
+  });
+
   it('still confirms real looks, audiences and lengths', () => {
     const { points } = review('Video for parents, 90 seconds, black and gold, elegant.', 'video', [
       point('look', 'Look', 'black and gold'), point('look', 'Look', 'elegant'), point('audience', 'Audience', 'for parents'), point('duration', 'Length', '90 seconds'),

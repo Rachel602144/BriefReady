@@ -1,5 +1,5 @@
 import { contradictionOf } from './conflicts';
-import { HEDGED_REASON } from './quoteMeaning';
+import { AMOUNT_CAN_MOVE_REASON, HEDGED_REASON } from './quoteMeaning';
 import { CHECKLISTS, topicPriority, topicText } from './topics';
 import type { Priority, ProjectType, ReviewConflict, ReviewPoint, ReviewQuestion, SuggestedQuestion } from './types';
 import { findVagueWords } from './vagueWords';
@@ -39,6 +39,13 @@ export function writeQuestions(
           question: `You wrote “${point.quotes[0]!.text}”. Should this be part of the work now?`,
           whyItMatters: 'If you include it you may work for free, and if you skip it the client may feel cheated.',
           choices: ['Yes, include it now', 'Plan it for later', 'Leave it out'],
+        };
+      }
+      if (point.topic === 'budget' && point.quotes[0] && point.reason === AMOUNT_CAN_MOVE_REASON) {
+        return {
+          id: `question-${point.id}`, pointId: point.id, priority: topicPriority(projectType, 'budget'),
+          question: `You wrote “${point.quotes[0].text}”. What is the most you can spend?`, whyItMatters: point.reason,
+          choices: ['Only the amount I wrote', 'Up to a quarter more', 'Up to double'],
         };
       }
       const estimate = point.status === 'unclear' ? point.quotes.find((quote) => /\d/.test(quote.text))?.text : undefined;

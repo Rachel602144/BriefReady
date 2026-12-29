@@ -1,6 +1,6 @@
 import { honestLabel, quoteOffTopic } from './claimCheck';
-import { clauseAround, findQuote, isNegated, numbersIn, spanAt } from './quotes';
-import { findHedge, HEDGED_REASON, isProbablyAnotherAmount, otherDateMeaning, withWholeNumbers } from './quoteMeaning';
+import { amountsIn, clauseAround, findQuote, isNegated, numbersIn, spanAt } from './quotes';
+import { AMOUNT_CAN_MOVE_REASON, amountThatCanMove, askedNotSaid, findHedge, HEDGED_REASON, isProbablyAnotherAmount, otherDateMeaning, partlyReady, withWholeNumbers } from './quoteMeaning';
 import { namesSomethingToBuild } from './rulesReader';
 import { TOPIC_CATEGORY } from './topics';
 import type { BlockedSuggestion, QuoteSpan, ReviewPoint, SuggestedPoint, TopicId } from './types';
@@ -26,6 +26,8 @@ const LOOSE_TIME = /\bnext (?:week|month|year)\b|\bthis month\b|\b(?:few|couple)
 const APPROXIMATE_BEFORE = /\b(?:about|around|approx(?:imately)?|roughly|maybe|nearly|up ?to|at least|minimum|lagbhag)\s+$/i;
 const SMALL_WORDS = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'our', 'your', 'very', 'must', 'should', 'need', 'want', 'look', 'looking', 'but', 'really', 'have', 'please', 'super', 'also']);
 
+/** "A logo for my shop?" still orders a logo, and "by tomorrow?" still says when. */
+const STATED_NOT_ORDERED: ReadonlySet<TopicId> = new Set<TopicId>(['project_type', 'deliverable', 'main_job', 'launch_date']);
 const ABOUT_THE_BUILD: ReadonlySet<TopicId> = new Set<TopicId>(['feature', 'deliverable', 'main_job']);
 /** "I run a pet grooming place" is who they are, not what they want. */
 function describesTheBusiness(message: string, span: QuoteSpan): boolean {
@@ -104,7 +106,7 @@ export function checkSuggestion(message: string, original: SuggestedPoint, found
   const found = withWholeNumbers(message, exact);
 
   // "cost effective" is about the budget, whatever the AI files it under.
-  const vagueTopic = foundBy === 'ai' && NAMED_BY_READER.has(original.topic) && !original.isExclusion && found.text.split(/\s+/).length <= 4 ? findVagueWords(found.text)[0]?.word.topic : undefined;
+  const vagueTopic = foundBy === 'ai' && (NAMED_BY_READER.has(original.topic) || original.topic === 'look') && !original.isExclusion && found.text.split(/\s+/).length <= 4 ? findVagueWords(found.text)[0]?.word.topic : undefined;
   const suggested = vagueTopic ? { ...original, topic: vagueTopic } : original;
 
   const needsHonestLabel = foundBy === 'ai' && NAMED_BY_READER.has(suggested.topic);
@@ -114,7 +116,7 @@ export function checkSuggestion(message: string, original: SuggestedPoint, found
   };
   const unclear = (span: QuoteSpan, reason: string): CheckResult => ({ accepted: { ...base, isExclusion: false, status: 'unclear', quotes: [span], reason } });
 
-  const unsupportedNumber = [...numbersIn(suggested.label)].find((number) => !numbersIn(found.text).has(number));
+  const unsupportedNumber = [...numbersIn(suggested.label)].find((number) => !amountsIn(found.text).has(number));
   if (unsupportedNumber) return block(`The number ${unsupportedNumber} is not in the client’s words.`);
 
   const degree = clauseAround(message, found).text.match(A_MATTER_OF_DEGREE);
@@ -150,6 +152,13 @@ export function checkSuggestion(message: string, original: SuggestedPoint, found
   if (imprecise) return unclear(found, imprecise);
   const hedged = findHedge(message, suggested.topic, found);
   if (hedged) return unclear(hedged, HEDGED_REASON);
+
+  const question = STATED_NOT_ORDERED.has(suggested.topic) ? null : askedNotSaid(message, found);
+  if (question) return unclear(question, 'The client is asking about this, so it is not agreed yet.');
+  const movingAmount = suggested.topic === 'budget' ? amountThatCanMove(message, found) : null;
+  if (movingAmount) return unclear(movingAmount, AMOUNT_CAN_MOVE_REASON);
+  const halfReady = suggested.topic === 'content_owner' ? partlyReady(message, found) : null;
+  if (halfReady) return unclear(halfReady, 'Only a part of the material is ready.');
 
   const solidQuote = withoutVagueWords(message, found, suggested.topic);
   if (!solidQuote) {

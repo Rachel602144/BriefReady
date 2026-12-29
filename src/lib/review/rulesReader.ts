@@ -69,9 +69,9 @@ const FEATURE_PATTERNS: [TopicId, string, RegExp][] = [
 ];
 
 const CONTENT_OWNER_PATTERNS = [
-  /\b(?:i|we)(?:'ll|’ll| will| can| shall)? (?:send|provide|give|share|supply|upload|have)(?:[^.\n;!?]{0,40}?)\b(?:photos?|pictures|images|text|content|copy|logo|videos?|footage|script|descriptions?)(?: and (?:the )?(?:photos?|pictures|images|text|content|copy|logo|videos?|footage|script|descriptions?))*/gi,
-  /\b(?:you|designer|developer|freelancer) (?:must|should|will|need to|have to|can)?\s?(?:write|provide|create|arrange|find|make)(?:[^.\n;!?]{0,30}?)\b(?:photos?|pictures|images|text|content|copy|captions?|footage|script|descriptions?)/gi,
-  /\b(?:photos?|pictures|images|text|content|copy|footage|script)(?: and (?:photos?|pictures|images|text|content|copy|script))? (?:is|are|will be) (?:ready|provided|sent|shared|available)(?: by (?:us|me|you))?/gi,
+  /\b(?:i|we)(?:'ll|’ll| will| can| shall)? (?:send|provide|give|share|supply|upload|have)(?:[^.\n;!?]{0,40}?)\b(?:photos?|pictures|images|text|content|copy|logo|videos?|footage|audio|recordings?|script|descriptions?)(?: and (?:the )?(?:photos?|pictures|images|text|content|copy|logo|videos?|footage|audio|recordings?|script|descriptions?))*/gi,
+  /\b(?:you|designer|developer|freelancer) (?:must|should|will|need to|have to|can)?\s?(?:write|provide|create|arrange|find|make)(?:[^.\n;!?]{0,30}?)\b(?:photos?|pictures|images|text|content|copy|captions?|footage|audio|recordings?|script|descriptions?)/gi,
+  /\b(?:photos?|pictures|images|text|content|copy|footage|audio|recordings?|script)(?: and (?:photos?|pictures|images|text|content|copy|script))? (?:is|are|will be) (?:ready|provided|sent|shared|available)(?: by (?:us|me|you))?/gi,
 ];
 
 const DATE_PATTERNS = [

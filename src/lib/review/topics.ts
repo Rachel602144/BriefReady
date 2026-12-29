@@ -27,7 +27,7 @@ export const PROJECT_TYPE_LABEL: Record<ProjectType, string> = {
 const DEFAULT_TEXT: Record<TopicId, TopicText> = {
   project_type: { label: 'Type of project', ifGuessed: 'You could price and plan the wrong thing.', question: 'What exactly do you want made?', choices: ['A website', 'A mobile app', 'A design'] },
   deliverable: { label: 'What will be delivered', ifGuessed: 'The client may expect more files or pages than you priced.', question: 'What exactly should I hand over at the end?', choices: ['The finished work only', 'The finished work and the source files', 'The finished work, source files and a short guide'] },
-  scope_size: { label: 'Page count', ifGuessed: 'A 3-page job and a 10-page job have very different prices.', question: 'How many pages do you need?', choices: ['1 long page', '3 to 5 pages', '6 to 10 pages'] },
+  scope_size: { label: 'Amount of work', ifGuessed: 'The client may expect more than you priced.', question: 'How many do you need in total?', choices: ['1', '2 to 5', 'More than 5'] },
   file_formats: { label: 'File formats', ifGuessed: 'The client may not be able to open or print what you send.', question: 'Where will you use the files?', choices: ['Online only', 'Print only', 'Both online and print'] },
   duration: { label: 'Length', ifGuessed: 'A 30-second video and a 3-minute video take very different amounts of work.', question: 'How long should the video be?', choices: ['Up to 30 seconds', '30 to 60 seconds', '1 to 3 minutes'] },
   main_job: { label: 'Main job', ifGuessed: 'You could build something that looks right but does not do what the client needs.', question: 'What should visitors be able to do?', choices: ['Read about us and contact us', 'Order or book online', 'See our work or products'] },
@@ -37,7 +37,7 @@ const DEFAULT_TEXT: Record<TopicId, TopicText> = {
   delivery: { label: 'Delivery', ifGuessed: 'Delivery charges and tracking are often discovered only after launch.', question: 'How will orders be delivered?', choices: ['Our own delivery', 'A courier company', 'Customers pick up'] },
   integrations: { label: 'Other tools to connect', ifGuessed: 'Connecting another tool late can break what you already built.', question: 'Does it need to connect to any tool you already use?', choices: ['No', 'Yes, WhatsApp or email', 'Yes, our billing or stock system'] },
   languages: { label: 'Languages', ifGuessed: 'Every extra language means more text to write and check.', question: 'Which languages should it be in?', choices: ['English only', 'English and Hindi', 'English and one regional language'] },
-  platforms: { label: 'Phones it must run on', ifGuessed: 'Building for Android and iPhone can cost far more than building for one.', question: 'Which phones should the app run on?', choices: ['Android only', 'iPhone only', 'Both'] },
+  platforms: { label: 'Where it must run', ifGuessed: 'It may not work on the device the client really uses.', question: 'Where should it run?', choices: ['On phones', 'On computers', 'Both'] },
   constraint: { label: 'Limit or rule', ifGuessed: 'You could break a rule the client thought was obvious.', question: 'Is there anything it must not do?', choices: ['No', 'Yes, I will list it', 'Not sure yet'] },
   look: { label: 'Look and style', ifGuessed: 'The first draft gets rejected because you pictured different things.', question: 'Which look is closest to what you want?', choices: ['Clean and minimal', 'Bold and colourful', 'Like an example I will send'] },
   budget: { label: 'Budget', ifGuessed: 'You can spend hours on a quote the client was never going to accept.', question: 'What budget do you have in mind?', choices: ['Up to ₹10,000', '₹10,000 to ₹30,000', 'More than ₹30,000'] },
@@ -64,7 +64,8 @@ const item = (topic: TopicId, priority: Priority, text?: Partial<TopicText>): Ch
 /** The decisions every project of this type needs before anyone can quote a price, most important first. */
 export const CHECKLISTS: Record<ProjectType, ChecklistItem[]> = {
   website: [
-    item('main_job', 'critical'), item('launch_date', 'critical'), item('scope_size', 'critical'),
+    item('main_job', 'critical'), item('launch_date', 'critical'),
+    item('scope_size', 'critical', { label: 'Page count', ifGuessed: 'A 3-page job and a 10-page job have very different prices.', question: 'How many pages do you need?', choices: ['1 long page', '3 to 5 pages', '6 to 10 pages'] }),
     item('look', 'important'), item('content_owner', 'important'), item('finished_when', 'important'), item('budget', 'important'),
     item('hosting', 'optional'),
   ],
@@ -78,7 +79,8 @@ export const CHECKLISTS: Record<ProjectType, ChecklistItem[]> = {
   ],
   mobile_app: [
     item('main_job', 'critical', { question: 'What is the one thing a user must be able to do in the app?', choices: ['Order or book something', 'Track or manage something', 'Learn or watch something'] }),
-    item('platforms', 'critical'), item('launch_date', 'critical'),
+    item('platforms', 'critical', { label: 'Phones it must run on', ifGuessed: 'Building for Android and iPhone can cost far more than building for one.', question: 'Which phones should the app run on?', choices: ['Android only', 'iPhone only', 'Both'] }),
+    item('launch_date', 'critical'),
     item('accounts', 'important'),
     item('look', 'important'), item('finished_when', 'important'), item('budget', 'important'),
     item('hosting', 'optional', { label: 'App store accounts', ifGuessed: 'The app is ready but cannot be published, because nobody has a store account.', question: 'Who has the app store accounts?', choices: ['I have them', 'You set them up in my name', 'I need advice'] }),

@@ -12,7 +12,7 @@ const SHORT_TIME = /\b(?:sec(?:ond)?s?|min(?:ute)?s?|hours?|hrs?)\b/i;
 const BARE_COUNT = /^\W*\d[\d,]*\s+[a-z]+\W*$/i;
 const HAS_DIGIT = /\d/;
 /** "2 per week" is how often, not when. */
-const HOW_OFTEN = /\d\s*(?:[a-z]+\s+){0,2}(?:per|every|each|a|\/)\s*(?:day|week|month|year)\b|\b(?:daily|weekly|monthly)\b/i;
+const HOW_OFTEN = /\d\s*(?:[a-z]+\s+){0,2}(?:per|every|each|a|\/)\s*(?:day|week|month|year)\b|\b(?:daily|weekly|monthly|(?:every|each) (?:hour|day|night|morning|evening|week|month|(?:mon|tues|wednes|thurs|fri|satur|sun)day))\b/i;
 /** Words that say how the client will judge the work, not when it is due. */
 const A_CHECK = /accept|approv|criteria|\b(?:after|once|when|tests?|tested|pass(?:es)?|match(?:es)?|works?|working)\b/i;
 /** "5 pages" is an amount of work. "4 rooms" is a hotel. */
@@ -31,7 +31,7 @@ const CUES: Partial<Record<TopicId, { about: string; words: RegExp }>> = {
   usage_rights: { about: 'who may use the work', words: /right|licen[cs]|own|copyright|commercial|exclusive/i },
   data_source: { about: 'where the data comes from', words: /data|excel|sheet|csv|tally|\berp\b|\bcrm\b|\bapi\b|files?|email|form|register|rss|feed|records?|stripe/i },
   hosting: { about: 'the domain or hosting', words: /host|domain|server|cloud|\burl\b|\baws\b|godaddy|vercel|\.com|\.in\b/i },
-  content_owner: { about: 'photos, text or other material', words: /photo|picture|image|\bpics?\b|text|content|copy|logo|video|footage|script|caption|material|music|voice|details|descriptions?|write|files?/i },
+  content_owner: { about: 'photos, text or other material', words: /photo|picture|image|\bpics?\b|text|content|copy|logo|video|audio|recording|footage|script|caption|material|music|voice|details|descriptions?|write|files?/i },
   approver: { about: 'who approves the work', words: /approv|sign(?:s|ed)? off|decid|decision|final (?:say|call|ok)|go ahead/i },
   maintenance: { about: 'help after launch', words: /support|maint|updat|after|later|month|year|fix|service/i },
 };

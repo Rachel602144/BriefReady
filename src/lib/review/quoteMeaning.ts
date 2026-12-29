@@ -75,3 +75,29 @@ export function isProbablyAnotherAmount(message: string, span: QuoteSpan): boole
   const clause = clauseAround(message, span).text;
   return !BUDGET_CUE.test(clause) && OTHER_MONEY.test(clause);
 }
+
+const ASKS_FOR_THE_WORK = /\b(?:(?:can|could|would|will) (?:you|someone|anyone|anybody)|need|want|looking|chahiye)\b/i;
+
+/** "2 rounds of changes included?" asks for something. It does not agree on it. Returns the question, or null. */
+export function askedNotSaid(message: string, span: QuoteSpan): QuoteSpan | null {
+  const rest = message.slice(span.end).match(/^[^.!?\n]*\?/);
+  if (!rest) return null;
+  const start = clauseAround(message, span).start;
+  const question = spanAt(message, start, span.end + rest[0].length);
+  return ASKS_FOR_THE_WORK.test(question.text) ? null : question;
+}
+
+export const AMOUNT_CAN_MOVE_REASON = 'The client may pay more than this, but has not said how much.';
+const CAN_MOVE = /^[^.!?\n]*?\b(?:can (?:go|be) (?:higher|up|more|increased|raised)|can (?:stretch|increase|extend)|flexible|negotiable)\b/i;
+/** "Budget is 20,000 but can go higher" is a starting point, not an amount. */
+export function amountThatCanMove(message: string, span: QuoteSpan): QuoteSpan | null {
+  const rest = message.slice(span.end).match(CAN_MOVE);
+  return rest ? spanAt(message, span.start, span.end + rest[0].length) : null;
+}
+
+const MATERIAL_MISSING = /^[^.!?\n]*?\b(?:photos?|pictures|images|text|content|copy|logo|footage|videos?|audio|script)\b[^.!?\n]{0,20}?\b(?:not|isn['’]?t|aren['’]?t|nahi|missing|pending)\b(?: (?:yet|ready))*/i;
+/** "Text is ready, photos are not" settles only half of it. */
+export function partlyReady(message: string, span: QuoteSpan): QuoteSpan | null {
+  const rest = message.slice(span.end).match(MATERIAL_MISSING);
+  return rest ? spanAt(message, span.start, span.end + rest[0].length) : null;
+}
