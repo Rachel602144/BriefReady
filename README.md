@@ -44,7 +44,7 @@ It runs with no settings at all, using the built-in rules. These settings switch
 |---|---|
 | `GEMINI_API_KEY` | AI reading. Create a key in Google AI Studio. It is used only on the server. |
 | `GEMINI_MODELS` | Models to try, in order. Optional. |
-| `DATABASE_URL` | Saved briefs. Any hosted PostgreSQL. The table is created on first use, see `db/schema.sql`. |
+| `DATABASE_URL` | Saved briefs. Any hosted PostgreSQL, the live site uses Neon. The table is created on first use, see `db/schema.sql`. |
 
 **To publish on Vercel:** import the repository, add the settings above under Environment Variables, and deploy. Then open `/api/health` to see which parts are connected.
 
