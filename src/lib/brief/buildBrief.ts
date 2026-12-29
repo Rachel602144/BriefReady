@@ -122,7 +122,9 @@ const sectionOf = (point: ReviewPoint): BriefSectionId => (point.isExclusion ? '
 export function suggestedTitle(review: Review): string {
   const named = review.points.find((point) => point.topic === 'project_type' && point.status === 'confirmed')?.quotes[0]?.text;
   if (!named) return `${PROJECT_TYPE_LABEL[review.projectType]} brief`;
-  return named.charAt(0).toUpperCase() + named.slice(1);
+  // "want an app for our members" is what they said. "App for our members" is a title.
+  const title = named.replace(/^(?:(?:i|we) )?(?:want|need|looking for|make|build|create|design)(?: (?:to (?:make|build|create)|me|us))*\s+/i, '').replace(/^(?:an?|the) /i, '') || named;
+  return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
 /** Builds the brief from the review and the person's changes. Running it again never loses an edit. */

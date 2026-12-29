@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildBrief, openQuestions, possibleProjects, TO_BE_CONFIRMED, verdict } from '@/lib/brief/buildBrief';
+import { buildBrief, openQuestions, possibleProjects, suggestedTitle, TO_BE_CONFIRMED, verdict } from '@/lib/brief/buildBrief';
 import { type BriefChanges, NO_CHANGES } from '@/lib/brief/changes';
 import { briefAsMarkdown, briefAsText, questionsAsMessage } from '@/lib/brief/exportBrief';
 import { contradictionOf } from '@/lib/review/conflicts';
@@ -118,5 +118,10 @@ describe('contradictions', () => {
     expect(linesAbout(markedClear)).toMatchObject([{ value: '“single page”', source: 'corrected' }]);
     expect(linesAbout(leftOut)).toMatchObject([{ value: '“5 pages”', source: 'corrected' }]);
     for (const changes of [answered, markedClear, leftOut]) expect(isOpen(changes)).toBe(false);
+  });
+
+  it('writes a title, not "Want an app for our members"', () => {
+    const app = reviewRequest('We want an app for our members.', { model: 'test', result: { projectType: 'mobile_app', points: [{ topic: 'project_type', label: 'App', quote: 'want an app for our members', isVague: false, isExclusion: false, reason: '' }], questions: [], conflicts: [] } });
+    expect(suggestedTitle(app)).toBe('App for our members');
   });
 });
