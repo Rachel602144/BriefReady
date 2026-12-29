@@ -44,6 +44,10 @@ Two problems only the real service could show:
 - Google refused our reply format on almost every first try ("too many states"), so each review wasted a request. We removed the length limits from the format and check them in our own code. In the 20 messages after that, a review took 4.6 seconds in the middle case.
 - Google's free models are often busy. The next model now joins after 2.5 seconds, busy ones get one more turn, and after 14 seconds at most the built-in rules take over.
 
+## Saving on the live site
+
+Tested on 29 December 2026 with the hosted database. A brief saved in one browser opened in a second one with its answers, and a change made there was saved too. The first save took 11 seconds, because the server had slept and its old connection was dead. It now opens a new one after a pause, and a save after a quiet spell took about 2 seconds. Deleting is covered by the browser tests, not yet by a test on the live site.
+
 ## The 30 planned requests
 
 These were run with the built-in rules, so the result is the same every time.
