@@ -105,7 +105,7 @@ export const CHECKLISTS: Record<ProjectType, ChecklistItem[]> = {
     item('look', 'important'), item('revisions', 'important'), item('budget', 'important'),
   ],
   marketing: [
-    item('scope_size', 'critical', { label: 'How much per month', ifGuessed: 'Ten posts and thirty posts a month are different jobs.', question: 'How many posts do you want each month?', choices: ['Up to 10', '10 to 20', 'More than 20'] }),
+    item('scope_size', 'critical', { label: 'Amount of work', ifGuessed: 'Ten posts and thirty posts a month are different jobs.', question: 'How many posts do you want each month?', choices: ['Up to 10', '10 to 20', 'More than 20'] }),
     item('platforms', 'critical', { label: 'Which channels', ifGuessed: 'Each extra channel adds work every single week.', question: 'Which channels should we use?', choices: ['Instagram only', 'Instagram and Facebook', 'Instagram, Facebook and LinkedIn'] }),
     item('launch_date', 'critical', { label: 'Start date', question: 'When should we start?', choices: ['This week', 'In 2 weeks', 'Next month'] }),
     item('content_owner', 'important'), item('audience', 'important'), item('approver', 'important'),

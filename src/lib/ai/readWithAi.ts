@@ -6,7 +6,10 @@ import { parseReaderReply } from './readerSchema';
 const TIME_PER_ATTEMPT_MS = 20_000;
 const TOTAL_TIME_MS = 30_000;
 /** How long one model gets before the next one is asked as well. The first good answer wins. */
-const headStartMs = () => Number(process.env.AI_HEAD_START_MS) || 5_000;
+const headStartMs = () => Number(process.env.AI_HEAD_START_MS) || 2_500;
+/** "Busy" from Google often passes within a second or two, so the first models get one more turn after this pause. */
+const pauseWhenBusyMs = () => Number(process.env.AI_BUSY_PAUSE_MS) || 1_500;
+const MODELS_ASKED_AGAIN = 2;
 
 /** On the free plan the Lite models allow 500 requests a day each, the others only 20. So the Lite ones go first. */
 const DEFAULT_MODELS = 'gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.6-flash';
@@ -54,7 +57,7 @@ async function askModel(message: string, model: string, apiKey: string, stop: Ab
 
 /**
  * Asks the models in order. The next one joins when the one before it fails, or has not answered after a few seconds.
- * The first usable answer wins and the others are stopped.
+ * The first usable answer wins and the others are stopped. If all of them are busy, the first two are asked once more.
  * It never throws: if every model fails, the caller gets a plain reason and uses the built-in rules.
  */
 export async function readWithAi(message: string): Promise<AiOutcome> {
@@ -67,6 +70,7 @@ export async function readWithAi(message: string): Promise<AiOutcome> {
     let nextModel = 0;
     let running = 0;
     let lastFailure: AiFailureKind = 'unreachable';
+    let isSecondRound = false;
     let headStart: ReturnType<typeof setTimeout> | undefined;
     const finish = (outcome: AiOutcome) => {
       clearTimeout(headStart);
@@ -79,7 +83,15 @@ export async function readWithAi(message: string): Promise<AiOutcome> {
       clearTimeout(headStart);
       const model = models[nextModel++];
       if (!model) {
-        if (running === 0) finish({ reading: null, reason: REASONS[lastFailure] });
+        if (running > 0) return;
+        if (lastFailure === 'busy' && !isSecondRound) {
+          isSecondRound = true;
+          nextModel = models.length;
+          models.push(...models.slice(0, MODELS_ASKED_AGAIN));
+          headStart = setTimeout(askNext, pauseWhenBusyMs());
+          return;
+        }
+        finish({ reading: null, reason: REASONS[lastFailure] });
         return;
       }
       running++;

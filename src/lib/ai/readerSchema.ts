@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { PROJECT_TYPES, TOPIC_IDS, type ReaderResult } from '@/lib/review/types';
 
+/** Longest lists we keep. Google refuses a schema with length limits in it ("too many states"), so our own code cuts the lists. */
+const LIMITS = { points: 40, questions: 14, conflicts: 5 };
+
 /** What we ask the AI for. This goes to the model, so descriptions are instructions. */
 export const READER_JSON_SCHEMA = {
   type: 'object',
   properties: {
     projectType: { type: 'string', enum: [...PROJECT_TYPES] },
     points: {
-      type: 'array', maxItems: 40,
+      type: 'array',
       items: {
         type: 'object',
         properties: {
@@ -22,20 +25,20 @@ export const READER_JSON_SCHEMA = {
       },
     },
     questions: {
-      type: 'array', maxItems: 14,
+      type: 'array',
       items: {
         type: 'object',
         properties: {
           topic: { type: 'string', enum: [...TOPIC_IDS] },
           question: { type: 'string', description: 'One short question a non-technical client can answer, ending with a question mark.' },
           whyItMatters: { type: 'string', description: 'One plain sentence on what goes wrong if the builder guesses.' },
-          choices: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'string' }, description: 'Three different likely answers, each under 60 characters, fitted to this project.' },
+          choices: { type: 'array', items: { type: 'string' }, description: 'Exactly three different likely answers, each under 60 characters, fitted to this project.' },
         },
         required: ['topic', 'question', 'whyItMatters', 'choices'],
       },
     },
     conflicts: {
-      type: 'array', maxItems: 5,
+      type: 'array',
       items: {
         type: 'object',
         properties: {
@@ -64,9 +67,9 @@ const conflictSchema = z.object({
   firstQuote: text(400), secondQuote: text(400), explanation: text(240), isCertain: z.boolean().catch(false),
 });
 
-function keepValid<Output>(items: unknown, schema: z.ZodType<Output>): Output[] {
+function keepValid<Output>(items: unknown, schema: z.ZodType<Output>, limit: number): Output[] {
   if (!Array.isArray(items)) return [];
-  return items.flatMap((item) => {
+  return items.slice(0, limit).flatMap((item) => {
     const parsed = schema.safeParse(item);
     return parsed.success ? [parsed.data] : [];
   });
@@ -81,10 +84,10 @@ export function parseReaderReply(reply: string): ReaderResult {
   const json: unknown = JSON.parse(withoutFence);
   if (typeof json !== 'object' || json === null || Array.isArray(json)) throw new Error('The reply is not a JSON object');
   const fields = json as Record<string, unknown>;
-  const points = keepValid(fields.points, pointSchema);
+  const points = keepValid(fields.points, pointSchema, LIMITS.points);
   if (!Array.isArray(fields.points) || (fields.points.length > 0 && points.length === 0)) throw new Error('The reply has no usable points');
   return {
     projectType: z.enum(PROJECT_TYPES).catch('other').parse(fields.projectType),
-    points, questions: keepValid(fields.questions, questionSchema), conflicts: keepValid(fields.conflicts, conflictSchema),
+    points, questions: keepValid(fields.questions, questionSchema, LIMITS.questions), conflicts: keepValid(fields.conflicts, conflictSchema, LIMITS.conflicts),
   };
 }

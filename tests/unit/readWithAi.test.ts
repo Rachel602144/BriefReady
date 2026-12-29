@@ -1,7 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseReaderReply } from '@/lib/ai/readerSchema';
+import { parseReaderReply, READER_JSON_SCHEMA } from '@/lib/ai/readerSchema';
 import { readWithAi } from '@/lib/ai/readWithAi';
 
 /** A stand-in for Google's server, so every kind of failure can be tested without a key. */
@@ -32,6 +32,7 @@ beforeEach(async () => {
   vi.stubEnv('GEMINI_ENDPOINT', `http://127.0.0.1:${(server.address() as AddressInfo).port}`);
   vi.stubEnv('GEMINI_API_KEY', 'test-key');
   vi.stubEnv('GEMINI_MODELS', 'model-one, model-two');
+  vi.stubEnv('AI_BUSY_PAUSE_MS', '10');
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 afterEach(async () => {
@@ -51,6 +52,19 @@ describe('readWithAi', () => {
   it('tries the next model when the first is busy', async () => {
     replies = [{ status: 429 }, { text: goodReply }];
     expect((await readWithAi('hello')).reading?.model).toBe('model-two');
+  });
+  it('gives busy models one more turn before it falls back to the rules', async () => {
+    replies = [{ status: 503 }, { status: 503 }, { status: 503 }, { text: goodReply }];
+    expect((await readWithAi('hello')).reading?.model).toBe('model-two');
+    expect(received).toHaveLength(4);
+  });
+  it('does not ask busy models a third time', async () => {
+    replies = Array.from({ length: 9 }, () => ({ status: 503 }));
+    expect((await readWithAi('hello')).reading).toBeNull();
+    expect(received).toHaveLength(4);
+  });
+  it('sends a schema without length limits, because Google refuses those', () => {
+    expect(JSON.stringify(READER_JSON_SCHEMA)).not.toMatch(/maxItems|minItems|maxLength/);
   });
   it('asks the next model as well when the first one is slow, and takes the first answer', async () => {
     vi.stubEnv('AI_HEAD_START_MS', '60');

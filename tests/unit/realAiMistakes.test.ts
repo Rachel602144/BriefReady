@@ -71,6 +71,23 @@ describe('mistakes the real AI made', () => {
     expect(points.filter(({ topic }) => topic === 'scope_size')).toHaveLength(0);
   });
 
+  it('does not take "2 per week" for a start date', () => {
+    const { points, blocked } = review('Write 8 blog articles, 1200 words each, 2 per week starting 4 January.', 'marketing', [
+      point('launch_date', 'Start date', '2 per week'), point('launch_date', 'Start date', 'starting 4 January'),
+    ]);
+    expect(blocked.map(({ claimedQuote }) => claimedQuote)).toEqual(['2 per week']);
+    expect(points.filter(({ topic, status }) => topic === 'launch_date' && status === 'confirmed').flatMap(({ quotes }) => quotes.map(({ text }) => text)).join()).toContain('4 January');
+  });
+  it('does not take a deadline for the way the work is judged', () => {
+    const { points } = review('Portfolio website, only 1 page. Finish within 10 days.', 'website', [point('finished_when', 'What counts as finished', '10 days')]);
+    expect(points.find(({ topic }) => topic === 'finished_when')).toMatchObject({ status: 'missing' });
+    expect(points.find(({ topic }) => topic === 'launch_date')).toMatchObject({ status: 'confirmed' });
+  });
+  it('still accepts a real test of the work, even with a time in it', () => {
+    const { points } = review('Done when the site has worked for 7 days after launch.', 'website', [point('finished_when', 'What counts as finished', 'Done when the site has worked for 7 days after launch')]);
+    expect(points.find(({ topic }) => topic === 'finished_when')).toMatchObject({ status: 'confirmed' });
+  });
+
   it('still confirms real looks, audiences and lengths', () => {
     const { points } = review('Video for parents, 90 seconds, black and gold, elegant.', 'video', [
       point('look', 'Look', 'black and gold'), point('look', 'Look', 'elegant'), point('audience', 'Audience', 'for parents'), point('duration', 'Length', '90 seconds'),

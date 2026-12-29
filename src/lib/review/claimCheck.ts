@@ -11,6 +11,10 @@ const MONEY = /[₹$€£]|\b(?:rs|inr|usd|eur|gbp|rupees?|dollars?|euros?|pound
 const SHORT_TIME = /\b(?:sec(?:ond)?s?|min(?:ute)?s?|hours?|hrs?)\b/i;
 const BARE_COUNT = /^\W*\d[\d,]*\s+[a-z]+\W*$/i;
 const HAS_DIGIT = /\d/;
+/** "2 per week" is how often, not when. */
+const HOW_OFTEN = /\d\s*(?:[a-z]+\s+){0,2}(?:per|every|each|a|\/)\s*(?:day|week|month|year)\b|\b(?:daily|weekly|monthly)\b/i;
+/** Words that say how the client will judge the work, not when it is due. */
+const A_CHECK = /accept|approv|criteria|\b(?:after|once|when|tests?|tested|pass(?:es)?|match(?:es)?|works?|working)\b/i;
 /** "5 pages" is an amount of work. "4 rooms" is a hotel. */
 const WORK_UNIT = /\b(?:pager|(?:page|screen|section|product|item|sku|post|article|blog|word|video|clip|reel|design|option|concept|logo|flyer|poster|banner|photo|image|picture|slide|form|template|email|newsletter|level|module|feature|report|invoice|record|row|episode|size|version|variant|drawing|illustration|chart|sheet|chapter|lesson|question|song|track|card|label|icon|campaign|ad|landing page|keyword)s?)\b/i;
 
@@ -36,13 +40,14 @@ const CUES: Partial<Record<TopicId, { about: string; words: RegExp }>> = {
 export function quoteOffTopic(topic: TopicId, quote: string, clause: string): string | null {
   const nothingAbout = (about: string) => `The words are real, but they say nothing about ${about}.`;
   switch (topic) {
-    case 'launch_date': return HAS_DIGIT.test(quote) && !TIME.test(quote) ? nothingAbout('a date') : null;
+    case 'launch_date': return HAS_DIGIT.test(quote) && !TIME.test(quote) || HOW_OFTEN.test(quote) ? nothingAbout('a date') : null;
     case 'budget': {
       const isPlainAmount = /\d{3,}|\d,\d/.test(quote) && MONEY.test(clause);
       return HAS_DIGIT.test(quote) && !MONEY.test(quote) && !isPlainAmount ? nothingAbout('the budget') : null;
     }
     // "10 to 15" on its own is fine when the pages come right after it.
     case 'scope_size': return !WORK_UNIT.test(/[a-z]{4,}/i.test(quote) ? quote : clause) || HAS_DIGIT.test(quote) && (MONEY.test(quote) || (TIME.test(quote) && !/\b(?:per|a|every|each)\b/i.test(quote))) ? nothingAbout('the amount of work') : null;
+    case 'finished_when': return (TIME.test(quote) && !A_CHECK.test(quote)) || !CUES.finished_when!.words.test(clause) ? nothingAbout(CUES.finished_when!.about) : null;
     case 'duration': return HAS_DIGIT.test(quote) && !SHORT_TIME.test(quote) ? nothingAbout('a length in time') : null;
     case 'look': return BARE_COUNT.test(quote) || MONEY.test(quote) ? nothingAbout('the look') : null;
     default: {
