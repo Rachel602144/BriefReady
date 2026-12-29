@@ -13,6 +13,7 @@ import { ReviewSection } from './ReviewSection';
 import { SavePanel, type SaveState } from './SavePanel';
 
 const BROWSER_KEY = 'briefready:last-review';
+const DRAFT_KEY = 'briefready:draft';
 const SLOW_AFTER_MS = 9_000;
 const SAVE_DELAY_MS = 800;
 const OFFLINE = 'BriefReady could not be reached. Check your internet connection and try again.';
@@ -54,6 +55,16 @@ const browserCopy = {
   },
 };
 
+/** The message being typed or read, so a refresh in the middle does not lose it. */
+const draft = {
+  read(): string {
+    try { return localStorage.getItem(DRAFT_KEY) ?? ''; } catch { return ''; }
+  },
+  write(text: string) {
+    try { if (text) localStorage.setItem(DRAFT_KEY, text); else localStorage.removeItem(DRAFT_KEY); } catch { /* storage is full or switched off */ }
+  },
+};
+
 const scrollToElement = (element: Element | null | undefined, block: ScrollLogicalPosition) => element?.scrollIntoView({ block });
 
 export function Workspace({ canSave, saved }: WorkspaceProps) {
@@ -78,7 +89,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
       setReview(kept.review);
       setChanges(kept.changes);
       setMessage(kept.review.request);
-    }
+    } else setMessage(draft.read());
   }, [saved]);
 
   // Runs after the new review is on the page. Doing this straight after setReview was too early on some loads.
@@ -115,12 +126,14 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
       setError('Paste the client’s message first, or pick one of our examples.');
       return;
     }
+    draft.write(text);
     setError(null);
     setIsReading(true);
     setIsSlow(false);
     const slowTimer = setTimeout(() => setIsSlow(true), SLOW_AFTER_MS);
     try {
       const result = await callApi<Review>('/api/review', 'POST', { message: text });
+      draft.write('');
       setReview(result);
       setChanges(NO_CHANGES);
       setActivePointId(null);
@@ -142,6 +155,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
       return;
     }
     browserCopy.clear();
+    draft.write('');
     setReview(null);
     setChanges(NO_CHANGES);
     setMessage('');
@@ -175,7 +189,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
   };
 
   if (!review) {
-    return <RequestForm message={message} isReading={isReading} isSlow={isSlow} error={error} onMessageChange={(text) => { setMessage(text); setError(null); }} onSubmit={() => void startReview(message)} onSample={(text) => { setMessage(text); void startReview(text); }} />;
+    return <RequestForm message={message} isReading={isReading} isSlow={isSlow} error={error} onMessageChange={(text) => { setMessage(text); draft.write(text); setError(null); }} onSubmit={() => void startReview(message)} onSample={(text) => { setMessage(text); void startReview(text); }} />;
   }
 
   const showPoint = (pointId: string) => {

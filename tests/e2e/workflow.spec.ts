@@ -242,3 +242,13 @@ test('has no automatic accessibility problems and nothing runs off the side', as
   await page.waitForTimeout(700); // let the counter finish moving, so colours are read at rest
   await check();
 });
+
+test('a refresh while the AI is reading does not lose the message', async ({ page }) => {
+  await page.route('**/api/review', () => { /* never answers */ });
+  await page.goto('/');
+  await page.getByLabel('The client’s message').fill('A long message that took me ten minutes to type.');
+  await page.getByRole('button', { name: 'Review this message' }).click();
+  await expect(page.getByRole('heading', { name: 'Reading every word.' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('The client’s message')).toHaveValue('A long message that took me ten minutes to type.');
+});

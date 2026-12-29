@@ -43,7 +43,7 @@ The panel "One rule the AI can't break." (`FoolTheCheck.tsx`) runs this same fun
 
 ## When the AI fails
 
-`readWithAi.ts` asks one model first. If it fails, or has not answered after 2.5 seconds, the next one is asked as well, and the first usable answer wins. There are four, the first two get a second turn, and all of them share 20 seconds. It asks again after a broken reply, and falls back to asking for JSON in words if Google refuses the schema setting. If nothing works, the built-in rules read the message and the page says why. A failure is never dressed up as an AI result.
+`readWithAi.ts` asks one model first. If it fails, or has not answered after 2.5 seconds, the next one is asked as well, and the first usable answer wins. There are four, the first two get a second turn, and all of them share 14 seconds. It asks again after a broken reply, and falls back to asking for JSON in words if Google refuses the schema setting. If nothing works, the built-in rules read the message and the page says why. A failure is never dressed up as an AI result.
 
 ## Original, review, changes
 

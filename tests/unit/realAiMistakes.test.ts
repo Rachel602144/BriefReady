@@ -169,6 +169,12 @@ describe('mistakes the real AI made', () => {
     expect(points.find(({ quotes }) => quotes[0]?.text === 'put in google sheet')).toMatchObject({ topic: 'feature', status: 'confirmed' });
   });
 
+  it('knows "quickly" is a deadline, not a way of delivering', () => {
+    const { points, blocked } = review('I need a modern website for my bakery. 5 pages. Need it quickly.', 'website', [point('delivery', 'Quick delivery', 'quickly', { isVague: true })]);
+    expect(blocked).toHaveLength(0);
+    expect(points.filter(({ quotes }) => quotes.some(({ text }) => text === 'quickly'))).toMatchObject([{ topic: 'launch_date', label: 'Launch date' }]);
+  });
+
   it('still confirms real looks, audiences and lengths', () => {
     const { points } = review('Video for parents, 90 seconds, black and gold, elegant.', 'video', [
       point('look', 'Look', 'black and gold'), point('look', 'Look', 'elegant'), point('audience', 'Audience', 'for parents'), point('duration', 'Length', '90 seconds'),

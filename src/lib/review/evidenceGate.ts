@@ -109,7 +109,7 @@ export function checkSuggestion(message: string, original: SuggestedPoint, found
   const found = withWholeNumbers(message, exact);
 
   // "cost effective" is about the budget, whatever the AI files it under.
-  const vagueTopic = foundBy === 'ai' && (NAMED_BY_READER.has(original.topic) || original.topic === 'look') && !original.isExclusion && found.text.split(/\s+/).length <= 4 ? findVagueWords(found.text)[0]?.word.topic : undefined;
+  const vagueTopic = foundBy === 'ai' && (NAMED_BY_READER.has(original.topic) || original.topic === 'look' || original.topic === 'delivery') && !original.isExclusion && found.text.split(/\s+/).length <= 4 ? findVagueWords(found.text)[0]?.word.topic : undefined;
   // "We pay 1.5 rs per word" is what you earn, not a payment page. "Start with Nashik only" is a limit, not an amount.
   const isYourPay = foundBy === 'ai' && original.topic === 'payments' && /\d/.test(found.text) && /[₹$€£]|\b(?:rs|inr|usd|rupees|dollars|euros|pounds|k|lakhs?|haza+r)\b/i.test(found.text);
   const isLimit = foundBy === 'ai' && (original.topic === 'scope_size' || original.topic === 'audience') && !/\d/.test(found.text) && /\bonly\b/i.test(found.text) && !WORK_UNIT.test(found.text) && !/^\W*(?:only )?for\b/i.test(found.text);

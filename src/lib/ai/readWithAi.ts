@@ -3,8 +3,8 @@ import type { ReaderResult } from '@/lib/review/types';
 import { AiFailure, askGemini, type AiFailureKind, type FormatMode } from './gemini';
 import { parseReaderReply } from './readerSchema';
 
-const TIME_PER_ATTEMPT_MS = 12_000;
-const TOTAL_TIME_MS = 20_000;
+const TIME_PER_ATTEMPT_MS = 10_000;
+const TOTAL_TIME_MS = 14_000;
 /** How long one model gets before the next one is asked as well. The first good answer wins. */
 const headStartMs = () => Number(process.env.AI_HEAD_START_MS) || 2_500;
 /** "Busy" and "slow" often pass within seconds, so the first models get one more turn, after this pause if all of them were busy. */

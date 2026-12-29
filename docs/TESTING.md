@@ -6,8 +6,8 @@ Last run: 29 December 2026. This page lists what failed as well as what passed.
 
 | Check | Result |
 |---|---|
-| Unit tests (Vitest) | 188 of 188 pass |
-| Browser tests (Playwright), 15 flows on a laptop and a phone size | 30 of 30 pass |
+| Unit tests (Vitest) | 189 of 189 pass |
+| Browser tests (Playwright), 16 flows on a laptop and a phone size | 32 of 32 pass |
 | 30 new messages through the **real Gemini** on the live site, first run | 28 read by the AI, 2 by the backup rules. 103 of 120 Confirmed labels right, 17 wrong, 0 with words the client did not write |
 | 30 planned test requests, built-in rules | 30 of 30 as expected, 0 invented Confirmed points |
 | New messages on their **first** run, built-in rules | 4 of 12, then 4 of 12, then 4 of 10 fully as expected. 0 invented |
@@ -42,7 +42,7 @@ After the fixes we ran six of these again and found no wrong Confirmed label. Th
 Two problems only the real service could show:
 
 - Google refused our reply format on almost every first try ("too many states"), so each review wasted a request. We removed the length limits from the format and check them in our own code. In the 20 messages after that, a review took 4.6 seconds in the middle case.
-- Google's free models are often busy. The next model now joins after 2.5 seconds, busy ones get one more turn, and after 20 seconds at most the built-in rules take over.
+- Google's free models are often busy. The next model now joins after 2.5 seconds, busy ones get one more turn, and after 14 seconds at most the built-in rules take over.
 
 ## The 30 planned requests
 
