@@ -121,6 +121,49 @@ describe('mistakes the real AI made', () => {
     expect(blocked).toHaveLength(0);
   });
 
+  it('never cuts "5 rs" out of "1.5 rs"', () => {
+    const { points } = review('Writer for our travel blog, 10 articles a month. We pay 1.5 rs per word.', 'marketing', [point('payments', 'Taking payments', '1.5 rs per word')]);
+    expect(points.some(({ topic }) => topic === 'payments')).toBe(false);
+    expect(points.find(({ topic }) => topic === 'budget')!.quotes[0]!.text).toContain('1.5 rs per word');
+    expect(points.find(({ topic }) => topic === 'budget')!.quotes).toHaveLength(1);
+  });
+  it('knows a wedding day from a deadline', () => {
+    const { points, conflicts } = review('My daughter is getting married on 14 Feb. Need an invitation card. Should be ready by 10 January.', 'design', [point('launch_date', 'Delivery date', 'ready by 10 January')]);
+    expect(conflicts).toHaveLength(0);
+    expect(points.filter(({ topic, status }) => topic === 'launch_date' && status === 'confirmed')).toHaveLength(1);
+  });
+  it('knows who approves leave from who approves the work', () => {
+    const { points } = review('A tool to track leave requests. Employees apply, managers approve.', 'web_app', [point('approver', 'Who approves', 'managers approve')]);
+    expect(points.some(({ topic }) => topic === 'approver')).toBe(false);
+    expect(review('A brochure. The trustees have to approve it.', 'design', [point('approver', 'Who approves', 'The trustees have to approve it')]).points.find(({ topic }) => topic === 'approver')).toMatchObject({ status: 'confirmed' });
+  });
+  it('does not confirm a number when the client gives two', () => {
+    const { points } = review('Need a one page site for my dental clinic, or maybe 3 pages, you tell me.', 'website', [point('scope_size', 'Page count', 'one page site')]);
+    expect(points.filter(({ topic }) => topic === 'scope_size').every(({ status }) => status === 'unclear')).toBe(true);
+  });
+  it('does not turn a problem into a feature', () => {
+    const { points } = review('website down, customers cant order, please fix today', 'website', [point('feature', 'Ordering', 'customers cant order')]);
+    expect(points.find(({ topic }) => topic === 'feature')).toMatchObject({ status: 'unclear' });
+  });
+  it('does not turn a hard fact of life into something unwanted', () => {
+    const { points } = review('App for farmers. Farmers may not have internet all the time. Start with Nashik only.', 'mobile_app', [
+      point('constraint', 'Not wanted: internet', 'Farmers may not have internet all the time', { isExclusion: true }), point('scope_size', 'Region', 'Start with Nashik only'),
+    ]);
+    const limits = points.filter(({ topic }) => topic === 'constraint');
+    expect(limits.map(({ status, isExclusion, label }) => [status, isExclusion, label])).toEqual([['confirmed', false, 'Start with Nashik only'], ['unclear', false, 'Farmers may not have internet all the time']]);
+  });
+  it('takes the type of project from the AI, and keeps the length', () => {
+    const { points } = review('We want a 2 minute explainer video for our app.', 'video', [point('deliverable', '2 minute explainer video', '2 minute explainer video')]);
+    expect(points.some(({ topic }) => topic === 'project_type')).toBe(false);
+    expect(points.find(({ topic }) => topic === 'duration')).toMatchObject({ status: 'confirmed' });
+  });
+  it('understands "jaldi nahi" and "how soon"', () => {
+    const logo = review('Purana logo accha nahi lagta. Naya logo chahiye. Jaldi nahi hai.', 'design', []);
+    expect(logo.points.find(({ topic }) => topic === 'launch_date')!.quotes[0]!.text).toBe('Jaldi nahi hai');
+    expect(logo.points.find(({ topic }) => topic === 'look')).toMatchObject({ status: 'missing' });
+    expect(review('Scrape 500 prices daily and put in google sheet. How soon can you do?', 'automation', []).points.filter(({ status }) => status !== 'missing').map(({ topic }) => topic)).not.toEqual(expect.arrayContaining(['launch_date']));
+  });
+
   it('still confirms real looks, audiences and lengths', () => {
     const { points } = review('Video for parents, 90 seconds, black and gold, elegant.', 'video', [
       point('look', 'Look', 'black and gold'), point('look', 'Look', 'elegant'), point('audience', 'Audience', 'for parents'), point('duration', 'Length', '90 seconds'),

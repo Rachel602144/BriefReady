@@ -16,7 +16,7 @@ const HOW_OFTEN = /\d\s*(?:[a-z]+\s+){0,2}(?:per|every|each|a|\/)\s*(?:day|week|
 /** Words that say how the client will judge the work, not when it is due. */
 const A_CHECK = /accept|approv|criteria|\b(?:after|once|when|tests?|tested|pass(?:es)?|match(?:es)?|works?|working)\b/i;
 /** "5 pages" is an amount of work. "4 rooms" is a hotel. */
-const WORK_UNIT = /\b(?:pager|(?:page|screen|section|product|item|sku|post|article|blog|word|video|clip|reel|design|option|concept|logo|flyer|poster|banner|photo|image|picture|slide|form|template|email|newsletter|level|module|feature|report|invoice|record|row|episode|size|version|variant|drawing|illustration|chart|sheet|chapter|lesson|question|song|track|card|label|icon|campaign|ad|landing page|keyword)s?)\b/i;
+export const WORK_UNIT = /\b(?:pager|(?:page|screen|section|product|item|sku|post|article|blog|word|video|clip|reel|design|option|concept|logo|flyer|poster|banner|photo|image|picture|slide|form|template|email|newsletter|level|module|feature|report|invoice|record|row|episode|size|version|variant|drawing|illustration|chart|sheet|chapter|lesson|question|song|track|card|label|icon|campaign|ad|landing page|keyword)s?)\b/i;
 
 const CUES: Partial<Record<TopicId, { about: string; words: RegExp }>> = {
   audience: { about: 'who it is for', words: /customer|client|user|people|student|parent|member|teacher|patient|visitor|reader|viewer|audience|buyer|guest|donor|farmer|employee|staff|team|compan|business|owner|adult|teen|child|kids?|famil|women|men\b|girl|boy|senior|tourist|couple|age[ds]?\b|professionals|freelancer|\bfor (?:the )?[a-z]+s\b/i },
@@ -48,6 +48,8 @@ export function quoteOffTopic(topic: TopicId, quote: string, clause: string): st
     // "10 to 15" on its own is fine when the pages come right after it.
     case 'scope_size': return !WORK_UNIT.test(/[a-z]{4,}/i.test(quote) ? quote : clause) || HAS_DIGIT.test(quote) && (MONEY.test(quote) || (TIME.test(quote) && !/\b(?:per|a|every|each)\b/i.test(quote))) ? nothingAbout('the amount of work') : null;
     case 'finished_when': return (TIME.test(quote) && !A_CHECK.test(quote)) || !CUES.finished_when!.words.test(clause) ? nothingAbout(CUES.finished_when!.about) : null;
+    // "Employees apply, managers approve" is how their app works. It does not say who signs off your work.
+    case 'approver': return !CUES.approver!.words.test(clause) || (/\bapproves?\W*$/i.test(quote) && !/\b(?:i|we|my|our|me|us)\b/i.test(quote) && !/^\s*(?:it|this|the|each|every|final)\b/i.test(clause.slice(clause.indexOf(quote) + quote.length))) ? nothingAbout(CUES.approver!.about) : null;
     case 'duration': return HAS_DIGIT.test(quote) && !SHORT_TIME.test(quote) ? nothingAbout('a length in time') : null;
     case 'look': return BARE_COUNT.test(quote) || MONEY.test(quote) ? nothingAbout('the look') : null;
     default: {

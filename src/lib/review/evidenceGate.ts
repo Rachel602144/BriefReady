@@ -1,6 +1,6 @@
-import { honestLabel, quoteOffTopic } from './claimCheck';
+import { honestLabel, quoteOffTopic, WORK_UNIT } from './claimCheck';
 import { amountsIn, clauseAround, findQuote, isNegated, numbersIn, spanAt } from './quotes';
-import { AMOUNT_CAN_MOVE_REASON, amountThatCanMove, askedNotSaid, findHedge, HEDGED_REASON, isProbablyAnotherAmount, otherDateMeaning, partlyReady, withWholeNumbers } from './quoteMeaning';
+import { AMOUNT_CAN_MOVE_REASON, amountThatCanMove, askedNotSaid, findHedge, HEDGED_REASON, isProbablyAnotherAmount, orAnotherNumber, otherDateMeaning, partlyReady, withWholeNumbers } from './quoteMeaning';
 import { namesSomethingToBuild } from './rulesReader';
 import { TOPIC_CATEGORY } from './topics';
 import type { BlockedSuggestion, QuoteSpan, ReviewPoint, SuggestedPoint, TopicId } from './types';
@@ -39,6 +39,9 @@ function describesTheBusiness(message: string, span: QuoteSpan): boolean {
 /** "Let me know timeline" is a question for the freelancer. It says nothing about what the client wants. */
 const ASKS_THE_FREELANCER = /\b(?:let me know|tell me|share your|send (?:me )?your|what(?:['’]s| is| are) your|how (?:much|long|soon) (?:will|would|do|can|is|does)|kitna (?:lagega|loge|time))\b/i;
 
+/** "Farmers may not have internet" is a fact about their lives. It is not a feature they refuse. */
+const A_SITUATION = /\b(?:may|might) not\b|\b(?:do|does)(?:n['’]?t| not) (?:have|know|work)\b/i;
+const A_PROBLEM = /\b(?:can(?:no|['’]?)t|not working|(?:is |site |website |app )down|broken|hacked|crash(?:ed|es|ing)?|stopped working|does(?:n['’]?t| not) work)\b/i;
 /** "not too fancy" is a taste, not a clear no. */
 const A_MATTER_OF_DEGREE = /\bnot (?:too|very|so|overly|that|really)\b/i;
 /** A look can only be checked if it names colours, fonts or files. "vintage" and "elegant" are up to the reader. */
@@ -107,7 +110,11 @@ export function checkSuggestion(message: string, original: SuggestedPoint, found
 
   // "cost effective" is about the budget, whatever the AI files it under.
   const vagueTopic = foundBy === 'ai' && (NAMED_BY_READER.has(original.topic) || original.topic === 'look') && !original.isExclusion && found.text.split(/\s+/).length <= 4 ? findVagueWords(found.text)[0]?.word.topic : undefined;
-  const suggested = vagueTopic ? { ...original, topic: vagueTopic } : original;
+  // "We pay 1.5 rs per word" is what you earn, not a payment page. "Start with Nashik only" is a limit, not an amount.
+  const isYourPay = foundBy === 'ai' && original.topic === 'payments' && /\d/.test(found.text) && /[₹$€£]|\b(?:rs|inr|usd|rupees|dollars|euros|pounds|k|lakhs?|haza+r)\b/i.test(found.text);
+  const isLimit = foundBy === 'ai' && original.topic === 'scope_size' && !/\d/.test(found.text) && /\bonly\b/i.test(found.text) && !WORK_UNIT.test(found.text);
+  const rightTopic: TopicId | undefined = vagueTopic ?? (isYourPay ? 'budget' : isLimit ? 'constraint' : undefined);
+  const suggested = rightTopic ? { ...original, topic: rightTopic } : original;
 
   const needsHonestLabel = foundBy === 'ai' && NAMED_BY_READER.has(suggested.topic);
   const base = {
@@ -128,6 +135,7 @@ export function checkSuggestion(message: string, original: SuggestedPoint, found
   }
 
   if (suggested.isExclusion) {
+    if (A_SITUATION.test(found.text)) return { accepted: { ...base, topic: 'constraint', category: TOPIC_CATEGORY.constraint, label: honestLabel('', found, false), isExclusion: false, status: 'unclear', quotes: [found], reason: 'This describes a situation. Ask what it should mean for the work.' } };
     // Show the whole thought, so "don't" is always visible next to what is not wanted.
     const includesNegation = isNegated(`no ${found.text}`, { start: 3, end: 3 + found.text.length, text: found.text }) && /\b(?:no|not|don['’]?t|without|avoid|never|nahi)\b/i.test(found.text);
     if (!includesNegation && !isNegated(message, found)) return block('The client did not say they don’t want this.');
@@ -139,6 +147,7 @@ export function checkSuggestion(message: string, original: SuggestedPoint, found
   if (isNegated(message, found)) return block('The client said they do not want this.');
   if (ASKS_THE_FREELANCER.test(found.text)) return block('The client is asking you this. It is not something they told you.');
   if (foundBy === 'ai' && ABOUT_THE_BUILD.has(suggested.topic) && describesTheBusiness(message, found)) return block('These words describe the client’s business, not the work.');
+  if (foundBy === 'ai' && ABOUT_THE_BUILD.has(suggested.topic) && A_PROBLEM.test(found.text)) return unclear(found, 'This describes a problem, not what must be true when you are done.');
   const offTopic = quoteOffTopic(suggested.topic, found.text, clauseAround(message, found).text);
   if (offTopic) return block(offTopic);
   if (suggested.isVague && suggested.topic !== 'launch_date') return unclear(found, suggested.reason.trim() || 'These words can mean different things to different people.');
@@ -155,6 +164,8 @@ export function checkSuggestion(message: string, original: SuggestedPoint, found
 
   const question = STATED_NOT_ORDERED.has(suggested.topic) ? null : askedNotSaid(message, found);
   if (question) return unclear(question, 'The client is asking about this, so it is not agreed yet.');
+  const secondNumber = ['scope_size', 'budget', 'duration', 'revisions'].includes(suggested.topic) ? orAnotherNumber(message, found) : null;
+  if (secondNumber) return unclear(secondNumber, 'The client gives two numbers and has not chosen one.');
   const movingAmount = suggested.topic === 'budget' ? amountThatCanMove(message, found) : null;
   if (movingAmount) return unclear(movingAmount, AMOUNT_CAN_MOVE_REASON);
   const halfReady = suggested.topic === 'content_owner' ? partlyReady(message, found) : null;

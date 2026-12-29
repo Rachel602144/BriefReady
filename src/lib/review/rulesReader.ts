@@ -24,7 +24,7 @@ const PROJECT_TYPE_PATTERNS: [ProjectType, RegExp][] = [
   ['design', new RegExp(`\\b(?:logo|brochure|flyer|poster|business card|banner|packaging|brand(?:ing| identity)|menu design|invitation|ui design|figma design)s?(?: for (?:my|our|a|an|the)(?: [\\w'’-]+){1,4}?${TAIL})?`, 'gi')],
   ['video', new RegExp(`\\b(?:(?:promo|explainer|product|wedding|youtube|promotional) )?(?:video|reel|animation|clip|podcast)s?\\b(?! (?:a|per|every|each) (?:week|month))(?: edit(?:ing|or)?)?(?: for (?:my|our|a|an|the)(?: [\\w'’-]+){1,4}?${TAIL})?`, 'gi')],
   ['marketing', /\b(?:social media(?: (?:marketing|management|posts?|handling))?|digital marketing|instagram (?:posts?|page|marketing|management)|content (?:writing|calendar)|ad campaign|google ads|facebook ads|blog posts?|articles?|newsletters?)\b/gi],
-  ['automation', /\b(?:automat(?:ion|e)(?: script)?|scrap(?:er|ing)|python script|script|excel (?:sheet|macro|dashboard)|power ?bi dashboard|data (?:entry|analysis|cleaning)|chat ?bot|bot)\b/gi],
+  ['automation', /\b(?:automat(?:ion|e)(?: script)?|scrap(?:e|er|ing)|python script|script|excel (?:sheet|macro|dashboard)|power ?bi dashboard|data (?:entry|analysis|cleaning)|chat ?bot|bot)\b/gi],
 ];
 
 const OTHER_WORK = /\b(?:web ?sites?|sites?|apps?|software|systems?|bots?|designs?|logos?|videos?|photo ?shoots?|content|articles?|translations?|course|presentation|slides|report|research|model|games?|plugin|extension|api|tool|pages?|illustrations?|animations?|music|audio|voice ?over|campaign|seo|script|spreadsheet|template|sheet|prototype|theme|widget|catalogue|dashboard|portal|platform)\b/i;
@@ -61,7 +61,7 @@ const FEATURE_PATTERNS: [TopicId, string, RegExp][] = [
   ['languages', 'Languages', new RegExp(`\\b(?:in (?:both )?${LANGUAGE}(?:(?:,| and| or| &) ?${LANGUAGE})*(?: only)?|multi-?lingual|multiple languages)\\b`, 'gi')],
   ['platforms', 'Platforms', /\b(?:(?:both )?android (?:and|&) (?:ios|iphone)|(?:both )?(?:ios|iphone) (?:and|&) android|android only|only android|ios only|only iphone|for android|for ios|for iphone|(?:android|ios|iphone)(?= app))\b/gi],
   ['platforms', CHANNELS_LABEL, /\b(?:on (?:instagram|facebook|linkedin|youtube|twitter|x)(?:(?:,| and| &) ?(?:instagram|facebook|linkedin|youtube|twitter|x))*)\b/gi],
-  ['data_source', 'Where the data comes from', /\b(?:(?:from|in|using) (?:our |my |an? |the )?(?:excel|google sheets?|csv|spreadsheets?|database|tally|erp|crm)(?: (?:files?|sheets?|system))?)\b/gi],
+  ['data_source', 'Where the data comes from', /\b(?<!(?:put|save|store|write|export|add)(?: (?:it|them|this|that|everything|data))? )(?:(?:from|in|using) (?:our |my |an? |the )?(?:excel|google sheets?|csv|spreadsheets?|database|tally|erp|crm)(?: (?:files?|sheets?|system))?)\b/gi],
   ['hosting', 'Domain and hosting', /\b(?:(?:i|we) (?:already )?(?:have|own|bought|got)(?: \w+){0,3} (?:domain|hosting)(?: and hosting)?|(?:domain|hosting)(?: and (?:domain|hosting))? (?:is|are) (?:ready|already \w+))\b/gi],
   ['file_formats', 'File formats', /\b(?:in )?(?:png|jpe?g|svg|pdf|ai (?=files?|format)|psd|eps|mp4)(?:(?:,| and| or| &) ?(?:png|jpe?g|svg|pdf|ai|psd|eps|mp4))*(?: (?:format|files?))?\b/gi],
   ['revisions', 'Rounds of changes', new RegExp(`\\b${NUMBER} (?:rounds? of )?(?:revisions?|changes|edits)\\b`, 'gi')],
@@ -96,7 +96,7 @@ const APPROXIMATE = /\b(?:about|around|approx(?:imately)?|roughly|maybe|some|nea
 
 const DURATION_PATTERN = new RegExp(`\\b${NUMBER}(?: ?(?:-|to) ?${NUMBER})?[- ]?(?:seconds?|secs?|minutes?|mins?)(?: long)?\\b`, 'gi');
 
-const MONEY = '(?:(?:₹|rs\\.?|inr|\\$|usd|€|eur|£|gbp)\\s?\\d[\\d,]*(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?|crores?|haza+r|thousand)?\\b|\\b\\d[\\d,]*\\s?(?:k|lakhs?|lacs?|crores?|haza+r|thousand)?\\s?(?:rs\\b|rupees|inr\\b|usd\\b|eur\\b|gbp\\b|dollars|euros|pounds)|\\bbudget(?: is| of|:| can (?:be|go(?: up)?))?(?: around| about| roughly| approx| max| maximum| up to| to| under)?\\s?\\d[\\d,]*\\s?(?:k|lakhs?|lacs?|crores?|haza+r|thousand)?\\b(?:\\s?(?:rs\\b|rupees|inr\\b|usd\\b|eur\\b|gbp\\b|dollars|euros|pounds))?)';
+const MONEY = '(?:(?:₹|rs\\.?|inr|\\$|usd|€|eur|£|gbp)\\s?\\d[\\d,]*(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?|crores?|haza+r|thousand)?\\b|(?<![\\d.,])\\b\\d[\\d,]*(?:\\.\\d+)?\\s?(?:k|lakhs?|lacs?|crores?|haza+r|thousand)?\\s?(?:rs\\b|rupees|inr\\b|usd\\b|eur\\b|gbp\\b|dollars|euros|pounds)|\\bbudget(?: is| of|:| can (?:be|go(?: up)?))?(?: around| about| roughly| approx| max| maximum| up to| to| under)?\\s?\\d[\\d,]*\\s?(?:k|lakhs?|lacs?|crores?|haza+r|thousand)?\\b(?:\\s?(?:rs\\b|rupees|inr\\b|usd\\b|eur\\b|gbp\\b|dollars|euros|pounds))?)';
 const BUDGET_PATTERN = new RegExp(`${MONEY}(?:\\s?(?:-|to)\\s?${MONEY})?`, 'gi');
 
 const FINISHED_PATTERN = /\b(?:(?:done|finished|complete|ready|accepted) (?:when|once|only (?:when|if|after))|acceptance criteria|(?:final )?payment (?:after|once|when|on))[^.\n;!?]{3,90}/gi;
@@ -128,10 +128,12 @@ function detectProjectType(message: string): { projectType: ProjectType; quote: 
   return found ? { projectType: found.projectType, quote: found.quote } : { projectType: 'other', quote: null };
 }
 
-export function readWithRules(message: string): ReaderResult {
+/** `knownType` is the type the AI saw. Some rules only make sense for one type, such as the length of a video. */
+export function readWithRules(message: string, knownType?: ProjectType): ReaderResult {
   const points: SuggestedPoint[] = [];
-  const { projectType, quote: projectTypeQuote } = detectProjectType(message);
-  if (projectTypeQuote) points.push(suggestion('project_type', 'Type of project', projectTypeQuote));
+  const { projectType: seenType, quote: projectTypeQuote } = detectProjectType(message);
+  const projectType = knownType ?? seenType;
+  if (projectTypeQuote && projectType === seenType) points.push(suggestion('project_type', 'Type of project', projectTypeQuote));
 
   for (const match of message.matchAll(EXCLUSION_PATTERN)) {
     const clause = clauseAround(message, spanAt(message, match.index, match.index + match[0].length));
@@ -143,6 +145,8 @@ export function readWithRules(message: string): ReaderResult {
   for (const [topic, label, pattern] of FEATURE_PATTERNS) {
     // "I sell on Instagram" describes the client. Only in marketing work does it say where to post.
     if (label === CHANNELS_LABEL && projectType !== 'marketing') continue;
+    // For a content writer the blog is where the work goes, not something to build.
+    if (label === 'Blog' && projectType === 'marketing') continue;
     for (const match of message.matchAll(pattern)) {
       if (!match[0].trim()) continue;
       const span = spanAt(message, match.index, match.index + match[0].trimEnd().length);

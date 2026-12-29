@@ -50,7 +50,7 @@ function combine(aiPoints: CheckedPoint[], rulePoints: CheckedPoint[]): CheckedP
       && point.quotes.every((own) => other.quotes.some((quote) => quote.start <= own.start && quote.end >= own.end)));
     if (isInsideAiPoint) continue;
     const isCoveredFeature = point.foundBy === 'rules' && point.status === 'confirmed' && kept.some((other) => touches(other, point) && other.category === point.category
-      && !(other.topic === 'project_type' && point.topic === 'scope_size'));
+      && point.topic !== 'duration' && !(other.topic === 'project_type' && point.topic === 'scope_size'));
     const isInsideExclusion = !point.isExclusion && kept.some((other) => other.isExclusion && touches(other, point));
     if (isCoveredFeature || isInsideExclusion) continue;
     kept.push(point);
@@ -126,10 +126,10 @@ function withRightTopics(reading: AiReading, projectType: ProjectType): ReaderRe
  */
 export function reviewRequest(message: string, aiReading: AiReading | null, fallbackReason: string | null = null): Review {
   const instructionAttempts = findInstructionAttempts(message);
-  const rules = readWithRules(message);
-  const fromRules = checkAll(message, rules.points, 'rules', instructionAttempts);
   const aiType = aiReading?.result.projectType;
-  const projectType = aiType && aiType !== 'other' ? aiType : rules.projectType;
+  const rules = readWithRules(message, aiType && aiType !== 'other' ? aiType : undefined);
+  const fromRules = checkAll(message, rules.points, 'rules', instructionAttempts);
+  const { projectType } = rules;
   const aiResult = aiReading ? withRightTopics(aiReading, projectType) : null;
   const fromAi = aiResult ? checkAll(message, aiResult.points, 'ai', instructionAttempts) : null;
 

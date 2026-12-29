@@ -17,6 +17,9 @@ const NUMBER_AT_START = /^\d/;
 /** Grows a quote until its numbers are whole. "10" becomes "10 lakh", and "7 pages" becomes "6 or 7 pages". */
 export function withWholeNumbers(message: string, span: QuoteSpan): QuoteSpan {
   let { start, end } = span;
+  // "5 rs" must never be cut out of "1.5 rs".
+  if (NUMBER_AT_START.test(span.text)) start -= message.slice(0, start).match(/\d[\d,]*[.,]$|\d+$/)?.[0].length ?? 0;
+  if (NUMBER_AT_END.test(span.text)) end += message.slice(end).match(/^(?:[.,]\d+)+/)?.[0].length ?? 0;
   if (NUMBER_AT_END.test(span.text)) {
     end += message.slice(end).match(RANGE_AFTER)?.[0].length ?? 0;
     end += message.slice(end).match(MULTIPLIER_AFTER)?.[0].length ?? 0;
@@ -40,7 +43,7 @@ export function findHedge(message: string, topic: TopicId, span: QuoteSpan): Quo
   return clause.text.length <= LONGEST_HEDGED_QUOTE ? clause : span;
 }
 
-const EVENT = /\b(?:wedding|marriage|shaadi|engagement|reception|birthday|anniversary|event|exhibition|expo|fair|festival|diwali|christmas|conference|exams?|party|function|inauguration|grand opening|concert|trip)\b/i;
+const EVENT = /\b(?:wedding|marriage|married|marrying|shaadi|engagement|reception|birthday|anniversary|event|exhibition|expo|fair|festival|diwali|christmas|conference|exams?|party|function|inauguration|grand opening|concert|trip)\b/i;
 const TRIAL = /\b(?:trial|demo|beta|test version|first draft|draft|prototype|pilot)\b/i;
 const HANDOVER = /\b(?:photos?|pictures|images|text|content|copy|logo|footage|files?|script|details)\b[^.\n]*\b(?:by (?:us|me)|(?:i|we)(?:['’]ll| will| can)? (?:send|share|give|provide))\b|\b(?:i|we)(?:['’]ll| will| can)? (?:send|share|give|provide)\b[^.\n]*\b(?:photos?|pictures|images|text|content|copy|logo|footage|files?|script|details)\b/i;
 const DELIVERY_CUE = /\b(?:need(?:ed)?|want(?:ed)?|deliver(?:y|ed)?|launch(?:ed)?|go(?:es)? live|live|ready|finish(?:ed)?|complete[ds]?|done|deadline|due|by|before|within|chahiye|latest)\b/i;
@@ -92,6 +95,13 @@ const CAN_MOVE = /^[^.!?\n]*?\b(?:can (?:go|be) (?:higher|up|more|increased|rais
 /** "Budget is 20,000 but can go higher" is a starting point, not an amount. */
 export function amountThatCanMove(message: string, span: QuoteSpan): QuoteSpan | null {
   const rest = message.slice(span.end).match(CAN_MOVE);
+  return rest ? spanAt(message, span.start, span.end + rest[0].length) : null;
+}
+
+const OTHER_NUMBER = /^[^.!?\n]{0,40}?\b(?:or|ya)\b(?: (?:may ?be|perhaps|shayad))? (?:\d+|two|three|four|five|six|seven|eight|nine|ten)\b(?: [a-z]+)?/i;
+/** "one page, or maybe 3 pages" is not a number anyone agreed on. */
+export function orAnotherNumber(message: string, span: QuoteSpan): QuoteSpan | null {
+  const rest = message.slice(span.end).match(OTHER_NUMBER);
   return rest ? spanAt(message, span.start, span.end + rest[0].length) : null;
 }
 
