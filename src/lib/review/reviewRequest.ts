@@ -109,13 +109,18 @@ function withIds(points: CheckedPoint[]): ReviewPoint[] {
   });
 }
 
+/** Only these ship things to people. In a script, "put it in a Google sheet" is a feature and not a delivery. */
+const SHIPS_THINGS: ReadonlySet<ProjectType> = new Set<ProjectType>(['online_store', 'website', 'mobile_app', 'web_app']);
 const IS_A_LENGTH = /\d|\b(?:sec|min|hour|short|long|half)/i;
 /** Only videos have a length. An AI that files "quickly" under length means the deadline. */
 function withRightTopics(reading: AiReading, projectType: ProjectType): ReaderResult {
   const meansDeadline = (topic: TopicId, words: string) => topic === 'duration' && (projectType !== 'video' || !IS_A_LENGTH.test(words));
   return {
     ...reading.result,
-    points: reading.result.points.map((point) => (meansDeadline(point.topic, point.quote) ? { ...point, topic: 'launch_date' as const } : point)),
+    points: reading.result.points.map((point) => {
+      if (meansDeadline(point.topic, point.quote)) return { ...point, topic: 'launch_date' as const };
+      return point.topic === 'delivery' && !SHIPS_THINGS.has(projectType) ? { ...point, topic: 'feature' as const } : point;
+    }),
     questions: reading.result.questions.map((question) => (projectType !== 'video' && question.topic === 'duration' ? { ...question, topic: 'launch_date' as const } : question)),
   };
 }

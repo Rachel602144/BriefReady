@@ -31,9 +31,8 @@ Everything after the readers is plain code with no randomness: the same input al
 3. The client did not say the opposite, as in "we don't want online orders".
 4. The quote does not rest on a vague word. "modern website for my bakery" is cut down to "website for my bakery".
 5. Dates, amounts and counts contain a real date or number, and not "around" or "next month".
-6. The quote does not mislead by leaving words out (`quoteMeaning.ts`). "budget 10" grows to "budget 10 lakh", "maybe a blog" is a wish, and "our wedding is on 14 February" is not a deadline.
+6. The quote does not mislead by leaving words out (`quoteMeaning.ts`). "budget 10" grows to "budget 10 lakh", "maybe a blog" is a wish, "our wedding is on 14 February" is not a deadline, and "2 rounds of changes included?" is a question, not an agreement.
 7. It does not follow text that gives orders to the AI (`instructionGuard.ts`).
-
 8. The quote is about the right thing (`claimCheck.ts`). "5 pages" cannot prove a deadline or a budget. And if the AI names a point "Home delivery" but quotes "5 pages", the name is thrown away and the client's words are used instead.
 
 If rule 1, 2 or 3 fails, or a quote is about something else, the point is blocked. If another one fails, it is Unclear, with the reason. A name that the quote does not back is replaced, never trusted.
@@ -44,7 +43,7 @@ The panel "One rule the AI can't break." (`FoolTheCheck.tsx`) runs this same fun
 
 ## When the AI fails
 
-`readWithAi.ts` asks one model first. If it fails, or has not answered after 5 seconds, the next one is asked as well, and the first usable answer wins. There are four, and all of them share 30 seconds. It asks again after a broken reply, and falls back to asking for JSON in words if Google refuses the schema setting. If nothing works, the built-in rules read the message and the page says why. A failure is never dressed up as an AI result.
+`readWithAi.ts` asks one model first. If it fails, or has not answered after 2.5 seconds, the next one is asked as well, and the first usable answer wins. There are four, the first two get a second turn, and all of them share 20 seconds. It asks again after a broken reply, and falls back to asking for JSON in words if Google refuses the schema setting. If nothing works, the built-in rules read the message and the page says why. A failure is never dressed up as an AI result.
 
 ## Original, review, changes
 

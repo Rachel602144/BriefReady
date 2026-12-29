@@ -147,7 +147,7 @@ describe('mistakes the real AI made', () => {
   });
   it('does not turn a hard fact of life into something unwanted', () => {
     const { points } = review('App for farmers. Farmers may not have internet all the time. Start with Nashik only.', 'mobile_app', [
-      point('constraint', 'Not wanted: internet', 'Farmers may not have internet all the time', { isExclusion: true }), point('scope_size', 'Region', 'Start with Nashik only'),
+      point('constraint', 'Not wanted: internet', 'Farmers may not have internet all the time', { isExclusion: true }), point('audience', 'Region', 'Start with Nashik only'),
     ]);
     const limits = points.filter(({ topic }) => topic === 'constraint');
     expect(limits.map(({ status, isExclusion, label }) => [status, isExclusion, label])).toEqual([['confirmed', false, 'Start with Nashik only'], ['unclear', false, 'Farmers may not have internet all the time']]);
@@ -162,6 +162,11 @@ describe('mistakes the real AI made', () => {
     expect(logo.points.find(({ topic }) => topic === 'launch_date')!.quotes[0]!.text).toBe('Jaldi nahi hai');
     expect(logo.points.find(({ topic }) => topic === 'look')).toMatchObject({ status: 'missing' });
     expect(review('Scrape 500 prices daily and put in google sheet. How soon can you do?', 'automation', []).points.filter(({ status }) => status !== 'missing').map(({ topic }) => topic)).not.toEqual(expect.arrayContaining(['launch_date']));
+  });
+
+  it('files the output of a script as a feature, not as a delivery', () => {
+    const { points } = review('Scrape prices of 500 products every day and put in google sheet.', 'automation', [point('delivery', 'Google Sheet', 'put in google sheet')]);
+    expect(points.find(({ quotes }) => quotes[0]?.text === 'put in google sheet')).toMatchObject({ topic: 'feature', status: 'confirmed' });
   });
 
   it('still confirms real looks, audiences and lengths', () => {

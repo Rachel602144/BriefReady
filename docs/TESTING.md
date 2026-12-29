@@ -2,21 +2,51 @@
 
 Last run: 29 December 2026. This page lists what failed as well as what passed.
 
-**Not tested yet:** the real Gemini API. Every result below comes from the built-in rules, or from a stand-in for Google's server that we wrote to behave badly on purpose. This page will be updated after the first run on the live site.
-
 ## Summary
 
 | Check | Result |
 |---|---|
-| Unit tests (Vitest) | 153 of 153 pass |
+| Unit tests (Vitest) | 187 of 187 pass |
 | Browser tests (Playwright), 15 flows on a laptop and a phone size | 30 of 30 pass |
+| 30 new messages through the **real Gemini** on the live site, first run | 28 read by the AI, 2 by the backup rules. 103 of 120 Confirmed labels right, 17 wrong, 0 with words the client did not write |
 | 30 planned test requests, built-in rules | 30 of 30 as expected, 0 invented Confirmed points |
 | New messages on their **first** run, built-in rules | 4 of 12, then 4 of 12, then 4 of 10 fully as expected. 0 invented |
 | Accessibility (axe, WCAG 2.2 A and AA rules) | no problems found on 3 pages, at 2 sizes |
 | Speed of the moving sky, on a machine with no graphics card | about 57 frames a second after it lowered its own number of stars |
 | Known vulnerabilities in what we ship (`npm audit --omit=dev`) | 0 |
 
+## The real AI on the live site
+
+On 29 December 2026 we sent 30 messages that the AI had never seen to the live site, in three sets of ten, and fixed the causes after each set. We judged every Confirmed label by hand.
+
+| Set | Read by the AI | Confirmed labels | Wrong on the first run |
+|---|---|---|---|
+| A | 9 of 10 | 38 | 3 |
+| B | 10 of 10 | 39 | 4 |
+| C, written to be harder | 9 of 10 | 43 | 10 |
+
+**0 of 120 had words the client did not write.** That is the promise the evidence check makes, and it held. The 17 mistakes were real words with the wrong meaning. Examples, all fixed and each with its own test in `tests/unit/realAiMistakes.test.ts`:
+
+| The client wrote | BriefReady said | Now |
+|---|---|---|
+| "a homestay with 4 rooms" (an earlier message) | Page count, Confirmed | not an amount of work |
+| "2 per week starting 4 January" | start date: 2 per week | start date: 4 January |
+| "2 rounds of changes included?" | 2 rounds, Confirmed | Unclear, because the client is asking |
+| "Text is ready, photos are not" | photos and text ready | Unclear, because only half is ready |
+| "Employees apply, managers approve" | managers approve your work | not about your work |
+| "We pay 1.5 rs per word" | budget "5 rs per word", from our own rules | "1.5 rs per word" |
+| "Farmers may not have internet all the time" | Not wanted: internet | Unclear, a situation to ask about |
+
+After the fixes we ran six of these again and found no wrong Confirmed label. That is not a fair score, because the messages were no longer new. **Expect about one Confirmed label in seven to need a correction on a message we have never seen.** That is why the client's words always sit next to it.
+
+Two problems only the real service could show:
+
+- Google refused our reply format on almost every first try ("too many states"), so each review wasted a request. We removed the length limits from the format and check them in our own code. In the 20 messages after that, a review took 4.6 seconds in the middle case.
+- Google's free models are often busy. The next model now joins after 2.5 seconds, busy ones get one more turn, and after 20 seconds at most the built-in rules take over.
+
 ## The 30 planned requests
+
+These were run with the built-in rules, so the result is the same every time.
 
 We promised these in Round 1: vague, detailed, contradictory, one-word, very long, Hinglish, with a "no", and with hidden orders to the AI. **They were used while writing the rules, so 30 of 30 shows that old mistakes stay fixed. It does not show how well the rules read something new.** All were written for testing, and none is a real client's message.
 
@@ -53,6 +83,8 @@ We changed one expected answer, for the wedding message. We had said its date mu
 
 ### Still wrong
 
+With the built-in rules alone. The AI handles most of these.
+
 - "Can you build something for us" and "something like Uber but for tractors": the type of project is not recognised.
 - "Vintage feel" and "very little money" are not seen as vague.
 - "Max 1 minute" against "about 4 minutes total" is not caught as a contradiction.
@@ -70,11 +102,11 @@ While building the panel where you play a lying AI we found a hole in our own ch
 
 Paste to copied brief, the count from 81 to 1, seven lies against the check, answering with the keyboard alone, less motion, blocked suggestions, links between quotes and message, AI busy, broken AI reply, empty, too long, offline, contradiction, script and orders inside a message, correcting and undoing, refresh, saving, opening elsewhere, deleting, accessibility, and nothing running off the side of the screen.
 
-One real bug was found this way. After a review the page sometimes did not jump to the result, because it tried before the result was drawn. It failed in 3 of 16 runs. After the fix it passed 30 of 30.
+Two problems were found this way. After a review the page sometimes did not jump to the result, because it tried before the result was drawn. It failed in 3 of 16 runs. After the fix it passed 30 of 30. And one test was unfair to the page: it sometimes measured the colour of a stamp that was still fading in. It now waits, and passed 20 of 20.
 
 ## What we have not tested
 
-- Real clients or freelancers using it.
+- Real clients or freelancers using it. Every message here was written by us.
 - Screen readers. Automatic checks find only part of the problems.
 - Safari and Firefox.
 - Many people using it at once.

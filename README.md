@@ -63,7 +63,7 @@ Results, including what went wrong, are in [docs/TESTING.md](docs/TESTING.md). H
 
 ## Known limits
 
-- A quote can be real and still be misread. The code proves that the client wrote the words, not that the AI understood them. That is why the words always sit next to the point and every label can be corrected.
+- A quote can be real and still be misread. The code proves that the client wrote the words, not that the AI understood them. In our first runs with 30 new messages, 17 of 120 Confirmed labels were wrong. That is why the words always sit next to the point and every label can be corrected.
 - The built-in rules know common English and some Hinglish. They miss indirect requests such as "something like Uber for tractors". The AI is there for those.
 - One message at a time, text only. No screenshots, voice notes or files.
 - The interface is in English.

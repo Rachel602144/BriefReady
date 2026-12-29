@@ -228,6 +228,8 @@ test('a brief can be saved, opened elsewhere, changed and deleted', async ({ pag
 
 test('has no automatic accessibility problems and nothing runs off the side', async ({ page }) => {
   const check = async () => {
+    // A stamp that is still fading in has a paler colour for a moment. Read the colours at rest.
+    await page.waitForFunction(() => [...document.querySelectorAll('.stamped')].every((stamp) => stamp.getAnimations().length === 0));
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.html}`)).toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
