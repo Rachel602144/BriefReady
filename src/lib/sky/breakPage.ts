@@ -1,0 +1,85 @@
+import { sky } from './engine';
+
+/**
+ * The first screen starts as an ordinary white page, the way every project starts.
+ * Then it breaks into 81 pieces, one for each project the message could mean, and the pieces become the number.
+ * The buttons and the text underneath are the real ones all along. Only the look changes.
+ */
+
+const SIDE = 9; // 9 by 9 is 81
+const FLIGHT_MS = 1500;
+const WAVE_MS = 240;
+const SETTLED_MS = 2600;
+
+export const isPlain = () => document.documentElement.dataset.plain === 'on';
+
+/** Runs before the first paint, so nobody sees the page change its mind. Work in progress always opens straight away. */
+export const PLAIN_START_SCRIPT = `try{if(location.pathname==='/'&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!localStorage.getItem('briefready:last-review')&&!localStorage.getItem('briefready:draft'))document.documentElement.dataset.plain='on'}catch(e){}`;
+
+const between = (low: number, high: number) => low + Math.random() * (high - low);
+
+export function breakPage(from?: { x: number; y: number }) {
+  if (!isPlain()) return;
+  const root = document.documentElement;
+  const width = root.clientWidth;
+  const height = innerHeight;
+  const start = from ?? { x: width / 2, y: height / 2 };
+
+  const copy = document.createElement('div');
+  copy.className = 'plain-copy';
+  copy.style.cssText = `width:${width}px;height:${height}px`;
+  for (const part of document.querySelectorAll<HTMLElement>('[data-plain-part]')) {
+    const box = part.getBoundingClientRect();
+    const twin = part.cloneNode(true) as HTMLElement;
+    for (const element of [twin, ...twin.querySelectorAll('[id]')]) element.removeAttribute('id');
+    twin.style.cssText = `position:absolute;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
+    copy.append(twin);
+  }
+
+  const overlay = document.createElement('div');
+  overlay.className = 'break-overlay';
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.inert = true;
+  const pieces = Array.from({ length: SIDE * SIDE }, (_, index) => {
+    const left = Math.round(((index % SIDE) * width) / SIDE);
+    const top = Math.round((Math.floor(index / SIDE) * height) / SIDE);
+    const right = Math.round((((index % SIDE) + 1) * width) / SIDE);
+    const bottom = Math.round(((Math.floor(index / SIDE) + 1) * height) / SIDE);
+    const element = document.createElement('div');
+    element.className = 'break-piece';
+    element.style.cssText = `left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px`;
+    const view = copy.cloneNode(true) as HTMLElement;
+    view.style.transform = `translate(${-left}px,${-top}px)`;
+    element.append(view);
+    overlay.append(element);
+    return { element, x: (left + right) / 2, y: (top + bottom) / 2 };
+  });
+  document.body.append(overlay);
+  delete root.dataset.plain;
+  root.dataset.breaking = 'on';
+
+  // One frame later the page underneath has its new number, which is where the pieces go.
+  requestAnimationFrame(() => {
+    const goal = document.querySelector('[data-star-goal]')?.getBoundingClientRect();
+    const isGoalShown = goal && goal.width > 0 && goal.top < height;
+    const target = isGoalShown ? goal : new DOMRect(width * 0.3, height * 0.3, width * 0.4, height * 0.2);
+    const farthest = Math.hypot(width, height);
+    for (const piece of pieces) {
+      const outX = piece.x - width / 2;
+      const outY = piece.y - height / 2;
+      const toX = target.left + target.width * between(0.12, 0.88) - piece.x;
+      const toY = target.top + target.height * between(0.15, 0.85) - piece.y;
+      const turn = `${between(-1, 1).toFixed(2)},${between(-1, 1).toFixed(2)},${between(-0.4, 0.4).toFixed(2)}`;
+      piece.element.animate([
+        { transform: 'translate3d(0,0,0) rotate3d(0,0,1,0deg) scale(1)', opacity: 1, easing: 'cubic-bezier(0.2,0.9,0.3,1)' },
+        { offset: 0.2, transform: `translate3d(${outX * 0.07}px,${outY * 0.07}px,0) rotate3d(${turn},${between(-9, 9)}deg) scale(0.97)`, opacity: 1, easing: 'ease-in-out' },
+        { offset: 0.34, transform: `translate3d(${outX * 0.1}px,${outY * 0.1}px,20px) rotate3d(${turn},${between(-14, 14)}deg) scale(0.95)`, opacity: 1, easing: 'cubic-bezier(0.4,0,0.6,1)' },
+        { offset: 0.64, transform: `translate3d(${outX * 0.42 + toX * 0.2}px,${outY * 0.42 + toY * 0.2}px,${between(20, 260)}px) rotate3d(${turn},${between(90, 200)}deg) scale(0.62)`, opacity: 1, easing: 'cubic-bezier(0.6,0,0.8,0.6)' },
+        { transform: `translate3d(${toX}px,${toY}px,0) rotate3d(${turn},${between(280, 420)}deg) scale(0.03)`, opacity: 0.9 },
+      ], { duration: FLIGHT_MS, delay: (Math.hypot(piece.x - start.x, piece.y - start.y) / farthest) * WAVE_MS, fill: 'both' });
+    }
+    setTimeout(() => sky.rush(1), FLIGHT_MS * 0.42);
+    setTimeout(() => { overlay.remove(); if (isGoalShown) sky.burst(target, 'amber', 0.12); }, FLIGHT_MS + WAVE_MS);
+    setTimeout(() => { delete root.dataset.breaking; }, SETTLED_MS);
+  });
+}

@@ -6,8 +6,10 @@ import { possibleProjects, verdict } from '@/lib/brief/buildBrief';
 import type { BriefChanges } from '@/lib/brief/changes';
 import type { Review, ReviewEngine } from '@/lib/review/types';
 import { MessageWithMarks } from './MessageWithMarks';
+import { sky } from '@/lib/sky/engine';
 import { setMood } from './SkyBackground';
 import { StarText } from './StarText';
+import { Words } from './Words';
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -26,25 +28,26 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
   const state = verdict(review, changes);
   const { count, questions } = possibleProjects(review, changes);
   const texts = {
-    wait: { title: 'Don’t give a price yet', detail: `${plural(state.critical, 'critical answer is', 'critical answers are')} still missing.` },
-    almost: { title: 'Nearly ready to price', detail: `Nothing critical is open. ${plural(state.important, 'important answer', 'important answers')} would make it safer.` },
-    ready: { title: 'Ready to price', detail: 'Every critical and important question has an answer.' },
+    wait: { title: ['Don’t give', 'a price yet'], detail: `${plural(state.critical, 'critical answer is', 'critical answers are')} still missing.` },
+    almost: { title: ['Nearly ready', 'to price'], detail: `Nothing critical is open. ${plural(state.important, 'important answer', 'important answers')} would make it safer.` },
+    ready: { title: ['Ready', 'to price'], detail: 'Every critical and important question has an answer.' },
   }[state.verdict];
 
   useEffect(() => {
+    sky.rush(1);
     setMood(state.verdict === 'wait' ? 'danger' : state.verdict === 'almost' ? 'warn' : 'safe');
     return () => setMood('calm');
   }, [state.verdict]);
 
   return (
     <section aria-labelledby="verdict">
-      <div className="mx-auto grid max-w-7xl content-center items-center gap-x-12 gap-y-6 px-4 pt-6 pb-10 sm:px-6 sm:pt-10 lg:min-h-[78dvh] lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="wide grid content-center items-center gap-x-12 gap-y-6 pt-6 pb-10 sm:pt-10 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div>
           <div role="status">
-            <h1 id="verdict" tabIndex={-1} key={texts.title} className="focus-in text-[2rem] outline-none sm:text-5xl xl:text-[3.75rem]">{texts.title}</h1>
+            <h1 id="verdict" tabIndex={-1} key={state.verdict} className="headline outline-none"><Words accent={texts.title[1]} tone={state.verdict === 'ready' ? 'leaf' : 'amber'}>{texts.title[0]!}</Words></h1>
             <p className="mt-3 text-xl text-mist">{texts.detail}</p>
           </div>
-          <div className="relative mt-7 overflow-hidden rounded-3xl rounded-bl-md bg-navy-raised/75">
+          <div className="relative mt-7 overflow-hidden rounded-3xl rounded-bl-md panel">
             {isReading && <span aria-hidden="true" className="scan" />}
             <div className="max-h-96 overflow-y-auto px-5 pt-5 pb-4 sm:px-7 sm:pt-6" tabIndex={0} role="region" aria-label="The client’s message with marks">
               <MessageWithMarks review={review} activePointId={activePointId} onSelectPoint={onSelectPoint} />
@@ -58,7 +61,7 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
         </div>
 
         <div>
-          <p className="leading-none"><StarText tone={state.verdict === 'ready' ? 'leaf' : 'amber'} className="text-[7rem] sm:text-[9rem] lg:text-[13rem]">{String(count)}</StarText></p>
+          <p className="leading-none"><StarText tone={state.verdict === 'ready' ? 'leaf' : 'amber'} className="text-[7rem] sm:text-[9rem] lg:text-[13rem] xl:text-[17rem]">{String(count)}</StarText></p>
           <p className="mt-3 max-w-80 text-xl leading-snug">
             {count === 1
               ? 'project is left, now that the biggest questions are answered.'

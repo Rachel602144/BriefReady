@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { FoolTheCheck } from '@/components/FoolTheCheck';
+import { Words } from '@/components/Words';
 import { DAYS_KEPT } from '@/lib/server/briefStore';
 
 export const metadata: Metadata = { title: 'How it works' };
@@ -17,7 +18,7 @@ export default function HowItWorksPage() {
   return (
     <>
     <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6 sm:pt-16">
-      <h1 className="focus-in text-4xl sm:text-5xl">AI reads. Code decides.</h1>
+      <h1 className="headline"><Words accent="Code decides.">AI reads.</Words></h1>
       <p className="mt-5 text-xl">A guess that looks like a fact is what ruins projects. So the AI never gets the last word here.</p>
       <ol className="mt-10 space-y-6">
         {STEPS.map((step, position) => (

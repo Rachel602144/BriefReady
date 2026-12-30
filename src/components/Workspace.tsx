@@ -212,7 +212,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
   return (
     <>
       <MessageBand review={review} changes={changes} activePointId={activePointId} isReading={isReading} onSelectPoint={showPoint} onRetryWithAi={() => void startReview(review.request)} onStartOver={startOver} />
-      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:py-10">
+      <div className="wide py-8 lg:py-10">
         {error && <p role="alert" className="mb-6 rounded-lg bg-rose-wash px-4 py-3 font-semibold text-rose-deep">{error}</p>}
         <ReviewSection review={review} changes={changes} activePointId={activePointId} onShowQuote={showQuote} onCorrect={correct} />
         <div className="mt-20 grid gap-x-12 gap-y-12 lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">

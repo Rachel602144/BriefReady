@@ -56,7 +56,7 @@ export function BriefSection({ review, changes, onChange }: BriefSectionProps) {
   return (
     <section id="brief" aria-labelledby="brief-title" className="flex flex-col lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]">
       <div className="flex items-start justify-between gap-4 print:hidden">
-        <h2 id="brief-title" className="text-xl sm:text-2xl">3. The brief writes itself</h2>
+        <h2 id="brief-title" className="text-2xl sm:text-3xl">3. The brief writes itself</h2>
         <p className="shrink-0 pt-1 font-semibold max-lg:hidden">{critical > 0 ? `${critical} critical open` : important > 0 ? `${important} important open` : 'Ready to price'}</p>
       </div>
       <p className="mt-2 print:hidden">Click any line to change it. Open points say “To be confirmed”.</p>

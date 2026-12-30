@@ -5,6 +5,7 @@ import { allQuestions, openQuestions, possibleProjects, verdict } from '@/lib/br
 import type { BriefChanges } from '@/lib/brief/changes';
 import { questionAsText, questionsAsMessage } from '@/lib/brief/exportBrief';
 import type { Review } from '@/lib/review/types';
+import { sky } from '@/lib/sky/engine';
 import { CopyButton } from './CopyButton';
 import { PRIORITY_NAMES, QuestionList } from './QuestionList';
 import { StarText } from './StarText';
@@ -51,6 +52,7 @@ export function QuestionStage({ review, changes, onAnswer }: QuestionStageProps)
   };
   const answer = (text: string) => {
     if (!current) return;
+    sky.rush(0.6);
     onAnswer(current.id, text);
     setCurrentId(current.id); // stay a moment, so the chosen answer and the brief can both be seen changing
     const following = [...questions.slice(position + 1), ...questions.slice(0, position)].find((question) => openIds.has(question.id));
@@ -80,14 +82,14 @@ export function QuestionStage({ review, changes, onAnswer }: QuestionStageProps)
 
   return (
     <section ref={stage} id="questions" aria-labelledby="questions-title" className="flex flex-col">
-      <h2 id="questions-title" className="text-xl sm:text-2xl">2. Ask the client</h2>
+      <h2 id="questions-title" className="text-2xl sm:text-3xl">2. Ask the client</h2>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
         {open.length > 0 && <CopyButton look="main" text={questionsAsMessage(open)}>{open.length === 1 ? 'Copy the question as a message' : `Copy all ${open.length} questions as a message`}</CopyButton>}
         {questions.length > 0 && <button type="button" className="link-light" aria-pressed={isList} onClick={() => setIsList(!isList)}>{isList ? 'One at a time' : 'Show all as a list'}</button>}
       </div>
 
       <p className="mt-7 flex items-end gap-4" role="status">
-        <StarText tone={state === 'ready' ? 'leaf' : 'amber'} testId="project-count" className="text-[5.5rem] sm:text-[7rem]">{String(count)}</StarText>
+        <StarText tone={state === 'ready' ? 'leaf' : 'amber'} testId="project-count" className="text-[5.5rem] sm:text-[8.5rem]">{String(count)}</StarText>
         <span className="pb-2 text-lg leading-snug">{count === 1 ? <>project left on<br />the big questions</> : <>different projects<br />still fit</>}</span>
       </p>
 

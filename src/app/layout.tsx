@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { SkyBackground } from '@/components/SkyBackground';
+import { PLAIN_START_SCRIPT } from '@/lib/sky/breakPage';
 import './globals.css';
 
 const hanken = localFont({ src: [{ path: '../fonts/hanken-grotesk.woff2', weight: '100 900' }], variable: '--font-hanken', display: 'swap' });
@@ -17,20 +18,22 @@ export const viewport: Viewport = { themeColor: '#050817' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${hanken.variable} ${unbounded.variable}`}>
+    <html lang="en" className={`${hanken.variable} ${unbounded.variable}`} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: PLAIN_START_SCRIPT }} /></head>
       <body className="flex min-h-dvh flex-col">
         <SkyBackground />
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-3 focus:text-ink">Skip to the main part</a>
-        <header>
-          <nav aria-label="Site" className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <header data-plain-part>
+          <nav aria-label="Site" className="wide flex items-center justify-between gap-4 py-3">
             {/* A plain link, so clicking the name always starts from a fresh page. */}
             <Link href="/" className="font-display text-xl">BriefReady</Link>
             <Link href="/how-it-works" className="rounded px-2 py-2 font-semibold underline-offset-4 hover:underline">How it works</Link>
           </nav>
         </header>
         <main id="main" className="flex-1">{children}</main>
+        <div aria-hidden="true" className="progress" />
         <footer className="border-t border-white/15 py-6 text-[0.9375rem] text-mist">
-          <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 sm:px-6">
+          <div className="wide flex flex-wrap justify-between gap-x-8 gap-y-2">
             <p>Built by team AICA for HackTheFuture: Rachel Patni, Eldo John Giby and Ambuj Mishra.</p>
             <p><Link href="/how-it-works#privacy" className="underline underline-offset-4">Privacy, limits and AI use</Link></p>
           </div>

@@ -7,7 +7,7 @@ Last run: 29 December 2026. This page lists what failed as well as what passed.
 | Check | Result |
 |---|---|
 | Unit tests (Vitest) | 194 of 194 pass |
-| Browser tests (Playwright), 16 flows on a laptop and a phone size | 32 of 32 pass |
+| Browser tests (Playwright), 18 flows on a laptop and a phone size | 36 of 36 pass |
 | 30 new messages through the **real Gemini** on the live site, first run | 28 read by the AI, 2 by the backup rules. 103 of 120 Confirmed labels right, 17 wrong, 0 with words the client did not write |
 | 30 planned test requests, built-in rules | 30 of 30 as expected, 0 invented Confirmed points |
 | New messages on their **first** run, built-in rules | 4 of 12, then 4 of 12, then 4 of 10 fully as expected. 0 invented |

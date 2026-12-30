@@ -6,6 +6,7 @@ import { MAX_REQUEST_LENGTH } from '@/lib/review/limits';
 import { FoolTheCheck } from './FoolTheCheck';
 import { HeroGame } from './HeroGame';
 import { SAMPLE_REQUESTS } from './samples';
+import { Words } from './Words';
 
 interface RequestFormProps {
   message: string;
@@ -23,8 +24,9 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
   useEffect(() => {
     if (!isReading) return undefined;
     window.scrollTo({ top: 0 });
-    sky.swirl(true);
-    return () => sky.swirl(false);
+    sky.rush(1);
+    sky.cruise(true);
+    return () => sky.cruise(false);
   }, [isReading]);
 
   // A problem is explained next to the message, so the page goes back there.
@@ -41,8 +43,8 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
   return (
     <>
       {!isReading && <HeroGame />}
-      <section id="paste" aria-labelledby={`${fieldId}-title`} className="mx-auto flex max-w-4xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-dvh">
-        <h2 id={`${fieldId}-title`} className="focus-on-scroll text-3xl sm:text-5xl">{isReading ? 'Reading every word.' : 'Now paste a real one.'}</h2>
+      <section id="paste" aria-labelledby={`${fieldId}-title`} className="mx-auto flex max-w-5xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-dvh">
+        <h2 id={`${fieldId}-title`} className={`headline ${isReading ? '' : 'words-on-scroll'}`}>{isReading ? <Words accent="every word.">Reading</Words> : <Words accent="a real one.">Now paste</Words>}</h2>
         <p className="mt-4 max-w-2xl text-xl text-mist" role="status">
           {isReading
             ? isSlow ? 'Still reading. If the AI takes too long, BriefReady finishes with its built-in rules.' : 'Finding what the client said, then checking every quote.'

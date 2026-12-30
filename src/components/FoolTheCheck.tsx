@@ -7,6 +7,7 @@ import { checkAll } from '@/lib/review/reviewRequest';
 import { topicText } from '@/lib/review/topics';
 import type { TopicId } from '@/lib/review/types';
 import { StarText } from './StarText';
+import { Words } from './Words';
 
 const MESSAGE = 'I need a modern website for my bakery. 5 pages. Need it quickly. We don’t want online orders. Budget is 2 lakh.';
 
@@ -85,8 +86,8 @@ export function FoolTheCheck() {
   const field = 'mt-1 block min-h-12 w-full rounded-lg border border-white/45 bg-navy px-4 py-2 text-white';
 
   return (
-    <section ref={section} id="try" aria-labelledby={`${id}-title`} className="mx-auto flex max-w-7xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-dvh">
-      <h2 id={`${id}-title`} className="focus-on-scroll text-3xl sm:text-5xl xl:text-[3.5rem]">One rule the AI can’t break.</h2>
+    <section ref={section} id="try" aria-labelledby={`${id}-title`} className="wide flex flex-col justify-center py-14 lg:min-h-dvh">
+      <h2 id={`${id}-title`} className="headline words-on-scroll"><Words accent="the AI can’t break.">One rule</Words></h2>
       <p className="mt-4 max-w-3xl text-xl text-mist">
         No quote, no Confirmed. Our code checks every claim against the client’s message, with no AI in it. Go on, be the AI and try to lie.
       </p>

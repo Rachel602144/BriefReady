@@ -4,16 +4,20 @@ import { useEffect, useRef, useState } from 'react';
 import { possibleProjects } from '@/lib/brief/buildBrief';
 import { NO_CHANGES } from '@/lib/brief/changes';
 import { reviewRequest } from '@/lib/review/reviewRequest';
+import { breakPage, isPlain } from '@/lib/sky/breakPage';
 import { sky } from '@/lib/sky/engine';
 import { useMood } from '@/lib/sky/useMood';
+import { PlainQuotation } from './PlainQuotation';
 import { SAMPLE_REQUESTS } from './samples';
 import { StarText } from './StarText';
+import { Words } from './Words';
 
 /** Runs on the real engine, in the browser, with the built-in rules. */
 const review = reviewRequest(SAMPLE_REQUESTS[0]!.message, null);
 const QUESTIONS = review.questions.slice(0, 4);
 const PRICES = ['₹10,000', '₹25,000', '₹60,000'];
 const BREAK_MS = 260;
+const PLAIN_FOR_SECONDS = 9;
 
 /** Lets people make the mistake first: pricing a message that could mean 81 different jobs. */
 export function HeroGame() {
@@ -32,8 +36,32 @@ export function HeroGame() {
   // The pressed button disappears with its question, so the focus moves on to the next one.
   useEffect(() => { if (Object.keys(answers).length > 0) (question.current ?? headline.current)?.focus({ preventScroll: true }); }, [answers]);
 
-  const guess = (amount: string) => {
+  // The plain white page breaks when a price is picked. It also breaks for people who scroll on, or just wait.
+  useEffect(() => {
+    if (!isPlain()) return undefined;
+    let seconds = 0;
+    const clock = setInterval(() => { if (!document.hidden && ++seconds >= PLAIN_FOR_SECONDS) breakPage(); }, 1000);
+    const onScroll = () => { if (scrollY > 8) breakPage(); };
+    const onFocus = (event: FocusEvent) => { if (event.target instanceof Element && !event.target.closest('[data-plain-part]')) breakPage(); };
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('focusin', onFocus);
+    return () => {
+      clearInterval(clock);
+      removeEventListener('scroll', onScroll);
+      removeEventListener('focusin', onFocus);
+      delete document.documentElement.dataset.plain;
+    };
+  }, []);
+
+  const guess = (amount: string, button: HTMLElement) => {
     if (isBreaking) return;
+    if (isPlain()) {
+      const box = button.getBoundingClientRect();
+      breakPage({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
+      setPrice(amount);
+      return;
+    }
+    sky.rush(0.8);
     setIsBreaking(true);
     if (bubble.current) sky.burst(bubble.current.getBoundingClientRect(), 'rose', 0.4);
     setTimeout(() => {
@@ -44,11 +72,15 @@ export function HeroGame() {
   };
 
   return (
-    <section ref={section} aria-label="Example you can try" className="mx-auto grid max-w-7xl items-center gap-x-10 gap-y-8 px-4 pt-4 pb-14 sm:px-6 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,29rem)] lg:pb-20">
+    <div data-plain-part>
+    <section ref={section} aria-label="Example you can try" className="wide grid items-center gap-x-10 gap-y-8 pt-4 pb-14 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:pb-20 xl:grid-cols-[minmax(0,1fr)_minmax(0,31rem)]">
       <div>
-        <h1 ref={headline} tabIndex={-1} key={price === null ? 'ask' : next ? 'which' : 'done'} className="focus-in text-[2rem] outline-none sm:text-5xl xl:text-[3.75rem]">
-          {price === null ? 'A client sends you this. What would you charge?' : next ? `${price}. For which project?` : 'Now you know what you are pricing.'}
+        <h1 ref={headline} tabIndex={-1} key={price === null ? 'ask' : next ? 'which' : 'done'} className="headline outline-none">
+          {price === null
+            ? <Words accent="What would you charge?">A client sends you this.</Words>
+            : next ? <Words accent="For which project?">{`${price}.`}</Words> : <Words accent="what you are pricing." tone="leaf">Now you know</Words>}
         </h1>
+        <div key={price === null ? 'message' : 'answers'} className="land">
 
         {price === null ? (
           <>
@@ -57,7 +89,7 @@ export function HeroGame() {
               {SAMPLE_REQUESTS[0]!.message}
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
-              {PRICES.map((amount) => <button key={amount} type="button" onClick={() => guess(amount)} className="button-main min-h-14 px-7 text-xl">{amount}</button>)}
+              {PRICES.map((amount) => <button key={amount} type="button" onClick={(event) => guess(amount, event.currentTarget)} className="button-main min-h-14 px-7 text-xl">{amount}</button>)}
             </div>
           </>
         ) : (
@@ -71,7 +103,7 @@ export function HeroGame() {
                 <p className="text-mist">You are the client now. Question {QUESTIONS.indexOf(next) + 1} of {QUESTIONS.length}</p>
                 <p ref={question} tabIndex={-1} className="mt-1 text-2xl font-bold outline-none">{next.question}</p>
                 <div key={next.id} className="mt-4 space-y-2.5">
-                  {next.choices.map((choice) => <button key={choice} type="button" onClick={() => setAnswers((current) => ({ ...current, [next.id]: choice }))} className="choice">{choice}</button>)}
+                  {next.choices.map((choice) => <button key={choice} type="button" onClick={() => { sky.rush(count === 3 ? 1 : 0.6); setAnswers((current) => ({ ...current, [next.id]: choice })); }} className="choice">{choice}</button>)}
                 </div>
               </div>
             ) : (
@@ -87,18 +119,20 @@ export function HeroGame() {
           <a href="#paste" className={price !== null && !next ? 'button-main px-6' : 'link-light'}>{price !== null && !next ? 'Try it on your own message' : 'Or paste your own message'}</a>
           {price !== null && <button type="button" className="link-light" onClick={() => { setPrice(null); setAnswers({}); }}>Start again</button>}
         </p>
+        </div>
       </div>
 
       <div className="max-lg:-order-1 max-lg:hidden max-lg:data-[on=true]:block" data-on={price !== null}>
         {price === null
-          ? <span aria-hidden="true"><StarText tone="amber" behaviour="restless" className="text-[24rem]">?</StarText></span>
+          ? <><PlainQuotation /><span aria-hidden="true" className="plain-hidden" data-star-goal><StarText tone="amber" behaviour="restless" className="text-[26rem]">?</StarText></span></>
           : (
             <div role="status">
-              <StarText tone={count === 1 ? 'leaf' : 'amber'} testId="hero-count" className="text-[7rem] sm:text-[11rem] lg:text-[15rem]">{String(count)}</StarText>
+              <span className="inline-block" data-star-goal><StarText tone={count === 1 ? 'leaf' : 'amber'} testId="hero-count" className="text-[7rem] sm:text-[11rem] lg:text-[16rem] xl:text-[19rem]">{String(count)}</StarText></span>
               <p className="mt-3 text-xl sm:text-2xl">{count === 1 ? 'project left. Now a price means something.' : count === 81 ? 'different projects fit those 13 words' : 'different projects still fit'}</p>
             </div>
           )}
       </div>
     </section>
+    </div>
   );
 }

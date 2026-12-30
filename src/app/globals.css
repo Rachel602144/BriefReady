@@ -18,6 +18,7 @@
   --color-rose: #ff9aa8;
   --color-rose-deep: #a3213a;
   --color-rose-wash: #ffe9ec;
+  --color-leaf: #6fe8a0;
   --color-leaf-deep: #17603b;
   --color-leaf-wash: #dff5e6;
   --font-display: var(--font-unbounded), sans-serif;
@@ -39,6 +40,15 @@
 }
 
 @layer components {
+  .wide { width: 100%; max-width: 100rem; margin-inline: auto; padding-inline: max(1rem, 5vw); }
+  .headline { font-size: clamp(2rem, 1.1rem + 3.75vw, 4.75rem); line-height: 1.08; }
+
+  /* Dark glass with a light behind it. */
+  .panel { --tone: rgb(150 175 255); border-radius: 1.5rem; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); background: rgb(9 13 36 / 0.86); color: #f3f6ff; box-shadow: 0 0 80px -28px var(--tone); }
+  /* The top stays clear, because the number there is drawn in stars, which are behind the page. */
+  .panel-open { background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 12%, transparent), color-mix(in srgb, var(--tone) 6%, transparent) 7.5rem, rgb(7 10 29 / 0.9) 10.5rem); }
+  .panel-sky { --tone: var(--color-sky); } .panel-amber { --tone: var(--color-amber); } .panel-rose { --tone: var(--color-rose); }
+  .panel .button-text { color: var(--color-mist); } .panel .button-text:hover { color: #fff; }
   /* Everything meant for longer reading sits on a light sheet. */
   .sheet { background: #fff; color: var(--color-ink); border-radius: 1rem; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 0 70px -12px var(--mood-glow); transition: box-shadow 1.2s; }
   .choice { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 3.5rem; padding: 0.75rem 1.25rem; border-radius: 0.875rem; border: 1px solid rgb(201 210 240 / 0.45); background: rgb(24 34 79 / 0.62); color: #fff; font-size: 1.1875rem; font-weight: 600; text-align: left; transition: background-color 0.15s, border-color 0.15s, transform 0.15s; }
@@ -90,11 +100,44 @@
 @keyframes scan { from { transform: translateX(-30%); } to { transform: translateX(130%); } }
 .scan { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 35%, rgb(127 220 255 / 0.42) 49%, #fff 50%, transparent 51%); animation: scan 1.5s cubic-bezier(0.5, 0, 0.5, 1) infinite alternate; }
 
-/* Headlines come into focus as they arrive. Only where the browser can tie it to scrolling. */
+/* Headlines land word by word. Further down the page they do it as you scroll, where the browser can tie the two together. */
+.word { display: inline-block; animation: word-in 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(var(--land, 0s) + var(--i) * 65ms); }
+@keyframes word-in { from { opacity: 0; filter: blur(16px); transform: translateY(0.4em) scale(1.12); } }
+@keyframes word-focus { from { filter: blur(14px); transform: translateY(0.5em); } }
+.land { animation: land 0.7s ease-out both; animation-delay: calc(var(--land, 0s) + 0.35s); }
+@keyframes land { from { opacity: 0; transform: translateY(1rem); } }
+:root[data-breaking] { --land: 0.95s; }
+@keyframes fly-in { from { transform: translateY(5rem) rotateX(16deg) rotateY(var(--from, 0deg)) scale(0.92); } }
+@keyframes progress { from { transform: scaleX(0); } }
+
+/* The ordinary white page people see first, and the copy of it that breaks into 81 pieces. */
+.plain-only { display: none; }
+:is(:root[data-plain='on'], .plain-copy) {
+  .plain-only { display: block; }
+  .plain-hidden { display: none; }
+  [data-plain-part], [data-plain-part] * { font-family: Arial, Helvetica, sans-serif; letter-spacing: normal; animation: none; }
+  [data-plain-part] { background: #fff; color: #000; }
+  div[data-plain-part] { min-height: 100dvh; }
+  [data-plain-part] .headline { font-size: clamp(1.75rem, 1.2rem + 1.7vw, 2.75rem); font-weight: 400; line-height: 1.2; }
+  [data-plain-part] .word { color: #000; }
+  [data-plain-part] .font-display { font-weight: 400; }
+  [data-plain-part] .button-main { min-height: 2.75rem; padding: 0.5rem 1.5rem; border: 1px solid #8a8a8a; border-radius: 3px; background: #ececec; color: #000; font-size: 1.125rem; font-weight: 400; }
+  [data-plain-part] .button-main:hover { background: #dcdcdc; }
+  [data-plain-part] :is(.link-light, nav a) { color: #0b57d0; font-weight: 400; }
+  [data-plain-part] nav a:first-child { color: #000; }
+}
+.break-overlay { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; perspective: 1100px; }
+.break-piece { position: absolute; overflow: hidden; background: #fff; will-change: transform; }
+.plain-copy { position: absolute; left: 0; top: 0; }
+
 @keyframes focus-in { from { filter: blur(14px); } to { filter: blur(0); } }
 .focus-in { animation: focus-in 0.7s ease-out; }
 @supports (animation-timeline: view()) {
-  .focus-on-scroll { animation: focus-in linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+  .words-on-scroll .word { animation: word-focus linear both; animation-timeline: view(); animation-range: entry calc(var(--i) * 14%) cover calc(18% + var(--i) * 2.5%); }
+  .stage { perspective: 90rem; }
+  .fly-in { animation: fly-in linear both; animation-timeline: view(); animation-range: entry 0% cover 24%; transform-origin: 50% 0; }
+  .fly-in:nth-child(1) { --from: 16deg; } .fly-in:nth-child(3) { --from: -16deg; }
+  .progress { position: fixed; inset: auto 0 0; z-index: 20; height: 3px; background: var(--color-amber); transform-origin: 0 50%; animation: progress linear both; animation-timeline: scroll(root); }
 }
 @keyframes break-up { to { transform: scale(1.05); opacity: 0; filter: blur(6px); } }
 .breaking { animation: break-up 0.28s ease-in both; }
@@ -113,7 +156,7 @@
 @media print {
   @page { margin: 1.5cm; }
   html, body { background: #fff !important; color: var(--color-ink); }
-  .sky, header, footer { display: none !important; }
+  .sky, .progress, .break-overlay, header, footer { display: none !important; }
   main *:not(:has(#brief)):not(#brief):not(#brief *) { display: none !important; }
   main *:has(#brief) { display: block !important; max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; grid-template-columns: none !important; }
   #brief { position: static !important; max-height: none !important; }

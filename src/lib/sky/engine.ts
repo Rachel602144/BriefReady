@@ -1,5 +1,6 @@
 /**
- * A field of stars that can gather into words and numbers, and burst apart again.
+ * A field of stars with real depth. You fly through it slowly, and fast when something happens.
+ * The stars can gather into words and numbers, and burst apart again.
  * Plain canvas, no library. The page works the same without it: it only draws what the text already says.
  */
 
@@ -24,8 +25,10 @@ interface Star {
   x: number; y: number; vx: number; vy: number;
   size: number; depth: number; phase: number; tone: Tone; glow: number;
   shape: Shape | null; point: number; fallsUntil: number;
-  /** Where a free star drifts back to, so the sky stays evenly filled. */
-  homeX: number; homeY: number;
+  /** A free star's place in space. The screen position follows from it: the smaller the distance, the closer the star. */
+  worldX: number; worldY: number; distance: number; homeX: number; homeY: number;
+  /** New stars fade in, so nobody sees them appear. */
+  fade: number;
 }
 
 const COLOURS: Record<Tone, string> = { white: '235,242,255', amber: '255,181,71', sky: '127,220,255', rose: '255,110,135', leaf: '111,232,160' };
@@ -35,6 +38,10 @@ const FEWEST_STARS = 700;
 const CURSOR_REACH = 85;
 const SHATTER_AFTER_MS = 780;
 const FALL_MS = 1500;
+const NEAREST = 0.07;
+const DRIFT = 0.00032;
+const FULL_SPEED = 0.013;
+const CRUISE_SPEED = 0.42;
 
 class Sky {
   private canvas: HTMLCanvasElement | null = null;
@@ -48,7 +55,9 @@ class Sky {
   private frame = 0;
   private lastTime = 0;
   private slowFrames = 0;
-  private isSwirling = false;
+  private speed = 0;
+  private isCruising = false;
+  private lastScroll = 0;
   private stopListening: (() => void) | null = null;
   isRunning = false;
 
@@ -96,8 +105,11 @@ class Sky {
     };
   }
 
-  /** While the AI reads, the sky turns around the message. */
-  swirl(isOn: boolean) { this.isSwirling = isOn; }
+  /** A rush forwards that slows down by itself. 1 is full speed. */
+  rush(strength = 1) { this.speed = Math.max(this.speed, strength); }
+
+  /** While the AI reads, the stars keep rushing past. */
+  cruise(isOn: boolean) { this.isCruising = isOn; }
 
   /** Throws nearby stars outwards from a box, as if it broke. */
   burst(box: DOMRect, tone: Tone, share = 0.3) {
@@ -114,12 +126,13 @@ class Sky {
     }
   }
 
-  private newStar(): Star {
+  private newStar(distance = 0.12 + Math.random() * 0.88, fade = 1): Star {
     const depth = Math.random() ** 2;
     const homeX = Math.random() * this.width;
     const homeY = Math.random() * this.height;
     return {
-      homeX, homeY, x: homeX, y: homeY, vx: 0, vy: 0, depth, phase: Math.random() * 6.28,
+      homeX, homeY, x: homeX, y: homeY, vx: 0, vy: 0, depth, phase: Math.random() * 6.28, distance, fade,
+      worldX: (homeX - this.width / 2) * distance, worldY: (homeY - this.height * 0.46) * distance,
       size: 1.3 + depth * 2.6, tone: Math.random() < 0.14 ? 'sky' : 'white', glow: 0, shape: null, point: 0, fallsUntil: 0,
     };
   }
@@ -216,6 +229,10 @@ class Sky {
     this.lastTime = now;
     this.keepUp(elapsed);
     const pace = Math.min(elapsed / 16.7, 2.4);
+    this.speed = Math.max(this.isCruising ? CRUISE_SPEED : 0, this.speed * 0.962 ** pace);
+    const scrolled = Math.abs(scrollY - this.lastScroll);
+    this.lastScroll = scrollY;
+    if (scrolled < this.height) this.speed = Math.max(this.speed, Math.min(0.22, scrolled / 260));
 
     const boxes = new Map<Shape, DOMRect>();
     for (const shape of this.shapes) {
@@ -254,24 +271,22 @@ class Sky {
       star.vy += 0.34 * pace;
       star.vx *= 0.985 ** pace;
     } else {
-      if (star.fallsUntil) { Object.assign(star, this.newStar(), { y: -10 }); return; }
+      if (star.fallsUntil) { Object.assign(star, this.newStar(1, 0)); return; }
+      star.distance -= (DRIFT + this.speed * FULL_SPEED) * pace;
+      const homeX = this.width / 2 + star.worldX / star.distance;
+      const homeY = this.height * 0.46 + star.worldY / star.distance;
+      const isGone = star.distance < NEAREST || homeX < -40 || homeY < -40 || homeX > this.width + 40 || homeY > this.height + 40;
+      if (isGone) { Object.assign(star, this.newStar(0.55 + Math.random() * 0.45, 0)); return; }
+      star.x += homeX - star.homeX;
+      star.y += homeY - star.homeY;
+      star.homeX = homeX;
+      star.homeY = homeY;
+      star.fade = Math.min(1, star.fade + 0.02 * pace);
       const drag = 0.94 ** pace;
       star.vx *= drag;
       star.vy *= drag;
-      star.homeX -= (0.05 + star.depth * 0.3) * pace;
-      if (star.homeX < -12) { star.homeX = this.width + 10; star.homeY = Math.random() * this.height; star.x = star.homeX; star.y = star.homeY; }
-      if (!this.isSwirling) {
-        star.vx += (star.homeX - star.x) * 0.0011 * pace;
-        star.vy += (star.homeY - star.y) * 0.0011 * pace;
-      }
-      if (this.isSwirling) {
-        const toCentreX = this.width / 2 - star.x;
-        const toCentreY = this.height / 2 - star.y;
-        const far = Math.max(60, Math.hypot(toCentreX, toCentreY));
-        star.vx += ((-toCentreY / far) * 0.62 + (toCentreX / far) * 0.16) * pace;
-        star.vy += ((toCentreX / far) * 0.62 + (toCentreY / far) * 0.16) * pace;
-        star.glow = Math.max(star.glow, 0.45);
-      }
+      star.vx += (star.homeX - star.x) * 0.0014 * pace;
+      star.vy += (star.homeY - star.y) * 0.0014 * pace;
       star.glow *= 0.975 ** pace;
       if (star.glow < 0.05 && star.tone !== 'white' && star.tone !== 'sky') star.tone = 'white';
     }
@@ -291,9 +306,10 @@ class Sky {
 
   private draw(pen: CanvasRenderingContext2D, star: Star, now: number) {
     const twinkle = 0.72 + Math.sin(now / 700 + star.phase) * 0.28;
-    let size = star.size;
+    const near = 1 - star.distance;
+    let size = Math.min(5.5, 0.75 + star.size * 0.42 / Math.sqrt(star.distance));
     // Free stars stay faint, because people read text on top of them.
-    let strength = (0.08 + star.depth * 0.4) * twinkle + star.glow * 0.5;
+    let strength = ((0.12 + star.depth * 0.34 + near * near * 0.24) * twinkle + star.glow * 0.5) * star.fade;
     if (star.shape) {
       const isEdge = star.shape.points[star.point]?.isEdge;
       size = Math.min(9, Math.max(3, star.shape.gap * (isEdge ? 1.05 : 1.2))) * (0.85 + star.depth * 0.35);
@@ -301,6 +317,22 @@ class Sky {
     } else if (star.fallsUntil > now) {
       strength = Math.min(1, (star.fallsUntil - now) / 700);
       size = 4.5;
+    }
+    if (!star.shape && this.speed > 0.05 && star.fallsUntil <= now) {
+      // At speed a star is a line that points away from the middle of the screen.
+      const before = star.distance + this.speed * 0.075;
+      const tailX = star.x + star.worldX / before - star.worldX / star.distance;
+      const tailY = star.y + star.worldY / before - star.worldY / star.distance;
+      if (Math.abs(tailX - star.x) + Math.abs(tailY - star.y) > 3) {
+        pen.globalAlpha = Math.min(0.85, strength * (0.8 + this.speed));
+        pen.strokeStyle = `rgb(${COLOURS[star.tone]})`;
+        pen.lineWidth = Math.min(2.4, size * 0.42);
+        pen.beginPath();
+        pen.moveTo(tailX, tailY);
+        pen.lineTo(star.x, star.y);
+        pen.stroke();
+        return;
+      }
     }
     pen.globalAlpha = Math.min(1, strength);
     const length = Math.min(5, 1 + Math.hypot(star.vx, star.vy) * 0.11);
