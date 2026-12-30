@@ -11,7 +11,7 @@ export function SkyBackground() {
   useEffect(() => {
     if (!canvas.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     let isGone = false;
-    if (water.current && sea.start(water.current)) water.current.style.opacity = '1';
+    if (water.current) sea.start(water.current);
     // Shapes are cut from the headline font, so it has to be there first.
     void document.fonts.ready.then(() => {
       if (isGone || !canvas.current) return;

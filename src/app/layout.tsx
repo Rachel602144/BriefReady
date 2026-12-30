@@ -8,6 +8,8 @@ import './globals.css';
 
 const hanken = localFont({ src: [{ path: '../fonts/hanken-grotesk.woff2', weight: '100 900' }], variable: '--font-hanken', display: 'swap' });
 const unbounded = localFont({ src: [{ path: '../fonts/unbounded-700.woff2', weight: '700' }], variable: '--font-unbounded', display: 'swap' });
+/** The main file has no rupee sign, so that one comes from its own small file. */
+const rupee = localFont({ src: '../fonts/unbounded-rupee.woff2', weight: '700', variable: '--font-rupee', display: 'swap', adjustFontFallback: false, declarations: [{ prop: 'unicode-range', value: 'U+20B9' }] });
 
 export const metadata: Metadata = {
   title: { default: 'BriefReady', template: '%s | BriefReady' },
@@ -18,7 +20,7 @@ export const viewport: Viewport = { themeColor: '#050817' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${hanken.variable} ${unbounded.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${hanken.variable} ${unbounded.variable} ${rupee.variable}`} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: PLAIN_START_SCRIPT }} /></head>
       <body className="flex min-h-dvh flex-col">
         <SkyBackground />

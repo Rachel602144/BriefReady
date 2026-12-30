@@ -126,10 +126,10 @@ export function HeroGame() {
 
       <div className="max-lg:-order-1 max-lg:hidden max-lg:data-[on=true]:block lg:self-start lg:pt-[5dvh]" data-on={price !== null}>
         {price === null
-          ? <><PlainQuotation /><span aria-hidden="true" className="plain-hidden" data-star-goal><StarText tone="amber" behaviour="restless" className="text-[26rem]">?</StarText></span></>
+          ? <><PlainQuotation /><span aria-hidden="true" className="plain-hidden" data-star-goal><StarText tone="amber" behaviour="restless" className="text-[min(26rem,44dvh)]">?</StarText></span></>
           : (
             <div role="status">
-              <span className="inline-block" data-star-goal><StarText tone={count === 1 ? 'leaf' : 'amber'} testId="hero-count" className="text-[7rem] sm:text-[11rem] lg:text-[16rem] xl:text-[19rem]">{String(count)}</StarText></span>
+              <span className="inline-block" data-star-goal><StarText tone={count === 1 ? 'leaf' : 'amber'} testId="hero-count" className="text-[7rem] sm:text-[11rem] lg:text-[min(16rem,34dvh)] xl:text-[min(19rem,34dvh)]">{String(count)}</StarText></span>
               <p className="mt-1 text-xl [text-shadow:0_1px_12px_#000] sm:text-2xl">{count === 1 ? 'project left. Now a price means something.' : count === 81 ? 'different projects fit those 13 words' : 'different projects still fit'}</p>
             </div>
           )}

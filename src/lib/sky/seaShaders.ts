@@ -89,7 +89,20 @@ void main() {
   result *= mix(uScrim, 1.0, smoothstep(0.12, 0.66, place.x));
   result *= 1.0 - 0.32 * pow(length(screen * vec2(0.72, 0.8)), 2.6);
   result = 1.0 - exp(-result * 1.35 * uLight);
-  colour = vec4(result + (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * 0.022, 1.0);
+  colour = vec4(result + (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * 0.006, 1.0);
+}`;
+
+/** Puts the finished sea on the screen, with a little film grain. */
+export const COPY = `#version 300 es
+precision highp float;
+uniform sampler2D uPicture;
+uniform vec2 uSize;
+uniform float uTime;
+out vec4 colour;
+${NOISE}
+void main() {
+  vec3 seen = texture(uPicture, gl_FragCoord.xy / uSize).rgb;
+  colour = vec4(seen + (hash(gl_FragCoord.xy + fract(uTime) * 91.0) - 0.5) * 0.024, 1.0);
 }`;
 
 const PLACE_SHEET = `
@@ -138,25 +151,36 @@ in vec2 vUv;
 in float vHeight, vFar, vShade;
 flat in float vLight, vSeed;
 uniform vec3 uHorizon, uMid, uSun;
-uniform float uLight, uIsPicture;
+uniform float uLight, uIsPicture, uAgreed;
 out vec4 colour;
 ${NOISE}
-float bar(float value, float low, float high) { float soft = fwidth(value); return smoothstep(low - soft, low + soft, value) * (1.0 - smoothstep(high - soft, high + soft, value)); }
+float bar(float value, float low, float high, float soft) { return smoothstep(low - soft, low + soft, value) * (1.0 - smoothstep(high - soft, high + soft, value)); }
+float toLine(vec2 p, vec2 a, vec2 b) { vec2 way = b - a; return length(p - a - way * clamp(dot(p - a, way) / dot(way, way), 0.0, 1.0)); }
 void main() {
   if (vHeight < 0.0 || vLight < 0.01) discard;
   vec3 paper = vec3(1.0, 0.94, 0.82) * vShade * (0.93 + 0.07 * noise(vUv * 60.0));
-  float ink = bar(vUv.y, 0.84, 0.885) * bar(vUv.x, 0.12, 0.42 + 0.25 * hash(vec2(vSeed, 1.0))) * 0.85;
+  vec2 soft = fwidth(vUv) + 0.0005;
+  float softLine = soft.y / 0.082;
+  float ink = bar(vUv.y, 0.84, 0.885, soft.y) * bar(vUv.x, 0.12, 0.42 + 0.25 * hash(vec2(vSeed, 1.0)), soft.x) * 0.85;
   float row = floor((0.76 - vUv.y) / 0.082);
   if (row >= 0.0 && row < 8.0) {
     float line = fract((0.76 - vUv.y) / 0.082);
     float end = 0.45 + 0.42 * hash(vec2(row, vSeed * 7.0));
-    float written = bar(line, 0.36, 0.64) * bar(vUv.x, 0.12, end);
-    float marked = bar(line, 0.14, 0.86);
-    if (row == floor(hash(vec2(vSeed, 3.0)) * 4.0)) paper = mix(paper, vec3(0.42, 0.84, 1.0), marked * bar(vUv.x, 0.1, end * 0.8));
-    if (row == 4.0 + floor(hash(vec2(vSeed, 5.0)) * 4.0)) paper = mix(paper, vec3(1.0, 0.68, 0.22), marked * bar(vUv.x, 0.2, end * 0.9));
+    float written = bar(line, 0.36, 0.64, softLine) * bar(vUv.x, 0.12, end, soft.x);
+    float marked = bar(line, 0.14, 0.86, softLine);
+    if (row == floor(hash(vec2(vSeed, 3.0)) * 4.0)) paper = mix(paper, vec3(0.42, 0.84, 1.0), marked * bar(vUv.x, 0.1, end * 0.8, soft.x));
+    if (row == 4.0 + floor(hash(vec2(vSeed, 5.0)) * 4.0)) paper = mix(paper, vec3(1.0, 0.68, 0.22), marked * bar(vUv.x, 0.2, end * 0.9, soft.x));
     ink = max(ink, written * 0.55);
   }
   paper = mix(paper, vec3(0.13, 0.13, 0.2), ink * 0.8);
+  if (uAgreed > 0.01) {
+    // The last sheet gets a seal, because now both sides mean the same project.
+    vec2 at = (vUv - vec2(0.77, 0.15)) * vec2(1.0, 1.36) / uAgreed;
+    float edge = soft.x / uAgreed;
+    float tick = min(toLine(at, vec2(-0.062, 0.002), vec2(-0.018, -0.044)), toLine(at, vec2(-0.018, -0.044), vec2(0.066, 0.05)));
+    vec3 seal = mix(vec3(0.05, 0.55, 0.32), vec3(1.0), 1.0 - smoothstep(0.013 - edge, 0.013 + edge, tick));
+    paper = mix(paper, seal, 1.0 - smoothstep(0.125 - edge, 0.125 + edge, length(at)));
+  }
   float low = smoothstep(0.0, 0.5, vHeight);
   vec3 lit = paper * (0.2 + 1.35 * vLight) * (0.45 + 0.55 * low) + uSun * 0.1 * vLight + uHorizon * 0.1 * (1.0 - vLight);
   lit = mix(lit, uMid + uHorizon * 0.55, 1.0 - exp(-max(vFar - 6.0, 0.0) * 0.024));
@@ -189,4 +213,42 @@ void main() {
   float glow = exp(-dot(vUv, vUv) * 3.4) - 0.034;
   if (glow <= 0.0) discard;
   colour = vec4(mix(vec3(1.0, 0.86, 0.62), uSun, 0.35) * glow * vLight * uLight * 0.42 * exp(-vFar * 0.045), 0.0);
+}`;
+
+/** Every star, on the graphics card. Places are in CSS pixels, so they line up with the text on the page. */
+export const STAR_SHAPE = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 aSpot; // x, y, half length, half width
+layout(location = 1) in vec4 aLook; // angle, tone, strength, 1 for a streak
+uniform vec2 uScreen;
+uniform vec3 uTones[5];
+out vec2 vUv;
+flat out vec3 vTone;
+flat out vec2 vLook;
+void main() {
+  vUv = vec2(gl_VertexID == 1 || gl_VertexID == 2 || gl_VertexID == 4, gl_VertexID == 2 || gl_VertexID == 4 || gl_VertexID == 5) * 2.0 - 1.0;
+  vec2 local = vUv * aSpot.zw;
+  float c = cos(aLook.x), s = sin(aLook.x);
+  vec2 at = aSpot.xy + vec2(c * local.x - s * local.y, s * local.x + c * local.y);
+  gl_Position = vec4(at / uScreen * vec2(2, -2) + vec2(-1, 1), 0.0, 1.0);
+  vTone = uTones[int(aLook.y + 0.5)];
+  vLook = aLook.zw;
+}`;
+export const STAR_LOOK = `#version 300 es
+precision highp float;
+in vec2 vUv;
+flat in vec3 vTone;
+flat in vec2 vLook;
+out vec4 colour;
+void main() {
+  if (vLook.y > 0.5) {
+    // A streak is bright at the front and fades to nothing behind.
+    float along = smoothstep(-1.0, 1.0, vUv.x);
+    colour = vec4(mix(vTone, vec3(1.0), along * 0.35) * along * (1.0 - vUv.y * vUv.y) * vLook.x, 0.0);
+    return;
+  }
+  float middle = length(vUv);
+  if (middle >= 1.0) discard;
+  float glow = middle < 0.2 ? 1.0 : middle < 0.45 ? mix(1.0, 0.35, (middle - 0.2) / 0.25) : 0.35 * (1.0 - (middle - 0.45) / 0.55);
+  colour = vec4(mix(vec3(1.0), vTone, smoothstep(0.0, 0.2, middle)) * glow * vLook.x, 0.0);
 }`;

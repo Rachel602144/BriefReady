@@ -1,11 +1,14 @@
 /**
  * A field of stars with real depth. You fly through it slowly, and fast when something happens.
  * The stars can gather into words and numbers, and burst apart again.
- * Plain canvas, no library. The page works the same without it: it only draws what the text already says.
+ * No library. The page works the same without it: it only draws what the text already says.
+ * The graphics card draws the stars together with the sea. Where it can't, a plain canvas draws them.
  */
 
 import { sea } from './sea';
+import { MOST_STARS, NUMBERS_EACH } from './seaPainter';
 
+type Triple = [number, number, number];
 export type Tone = 'white' | 'amber' | 'sky' | 'rose' | 'leaf';
 /** solid: settles. restless: never quite settles, for vague words. shatter: forms, then breaks. */
 export type Behaviour = 'solid' | 'restless' | 'shatter';
@@ -19,6 +22,8 @@ interface Shape {
   points: { x: number; y: number; isEdge: boolean }[];
   /** The space between two points. Bigger gaps need bigger stars, or the word looks thin. */
   gap: number;
+  /** The size the text had when it was measured. Text that is hidden, or changes size, has to be measured again. */
+  width: number;
   changedAt: number;
   isVisible: boolean;
 }
@@ -33,9 +38,13 @@ interface Star {
   fade: number;
 }
 
-const COLOURS: Record<Tone, string> = { white: '235,242,255', amber: '255,181,71', sky: '127,220,255', rose: '255,110,135', leaf: '111,232,160' };
-const STARS_ON_LARGE_SCREEN = 3400;
-const STARS_ON_PHONE = 1700;
+const COLOURS: Record<Tone, Triple> = { white: [235, 242, 255], amber: [255, 181, 71], sky: [127, 220, 255], rose: [255, 110, 135], leaf: [111, 232, 160] };
+const TONES = Object.keys(COLOURS) as Tone[];
+const TONE_NUMBERS = new Float32Array(TONES.flatMap((tone) => COLOURS[tone].map((part) => part / 255)));
+const STARS_ON_LARGE_SCREEN = 3800;
+const STARS_ON_PHONE = 1800;
+/** Working out where every star goes may take this long per frame. The drawing itself is not counted. */
+const MOST_WORK_MS = 5;
 const FEWEST_STARS = 700;
 const CURSOR_REACH = 85;
 const SHATTER_AFTER_MS = 780;
@@ -48,8 +57,11 @@ const CRUISE_SPEED = 0.42;
 class Sky {
   private canvas: HTMLCanvasElement | null = null;
   private pen: CanvasRenderingContext2D | null = null;
-  private sprites = new Map<Tone, HTMLCanvasElement>();
+  private sprites: HTMLCanvasElement[] = [];
   private stars: Star[] = [];
+  /** How every star looks in this frame: x, y, half length, half width, angle, tone, strength, 1 for a streak. */
+  private readonly looks = new Float32Array(MOST_STARS * NUMBERS_EACH);
+  private work = 0;
   private shapes = new Set<Shape>();
   private width = 0;
   private height = 0;
@@ -68,7 +80,7 @@ class Sky {
     this.canvas = canvas;
     this.pen = canvas.getContext('2d');
     if (!this.pen) return;
-    for (const tone of Object.keys(COLOURS) as Tone[]) this.sprites.set(tone, glowSprite(COLOURS[tone]));
+    this.sprites = TONES.map((tone) => glowSprite(COLOURS[tone]));
     this.resize();
     this.stars = Array.from({ length: this.width < 700 ? STARS_ON_PHONE : STARS_ON_LARGE_SCREEN }, () => this.newStar());
 
@@ -99,7 +111,7 @@ class Sky {
 
   /** Gathers stars into the text of an element. Returns a function that lets them go. */
   add(element: HTMLElement, text: string, tone: Tone, behaviour: Behaviour): () => void {
-    const shape: Shape = { element, text, tone, behaviour, points: [], gap: 3, changedAt: performance.now(), isVisible: false };
+    const shape: Shape = { element, text, tone, behaviour, points: [], gap: 3, width: 0, changedAt: performance.now(), isVisible: false };
     this.shapes.add(shape);
     if (this.isRunning) this.measure(shape);
     return () => {
@@ -152,18 +164,19 @@ class Sky {
 
   /** Draws the text off screen and notes where its ink is. */
   private measure(shape: Shape) {
-    const box = shape.element.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = shape.element;
+    shape.width = width;
     const style = getComputedStyle(shape.element);
     const page = document.createElement('canvas');
-    page.width = Math.max(1, Math.ceil(box.width));
-    page.height = Math.max(1, Math.ceil(box.height));
+    page.width = Math.max(1, width);
+    page.height = Math.max(1, height);
     const ink = page.getContext('2d', { willReadFrequently: true });
-    if (!ink || box.width < 2 || box.height < 2) return;
+    if (!ink || width < 2 || height < 2) return;
     ink.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     ink.letterSpacing = style.letterSpacing === 'normal' ? '0px' : style.letterSpacing;
     ink.textBaseline = 'alphabetic';
     const size = ink.measureText(shape.text);
-    const baseline = (box.height + size.fontBoundingBoxAscent - size.fontBoundingBoxDescent) / 2;
+    const baseline = (height + size.fontBoundingBoxAscent - size.fontBoundingBoxDescent) / 2;
     ink.fillText(shape.text, 0, baseline);
     const { data } = ink.getImageData(0, 0, page.width, page.height);
     const isInk = (x: number, y: number) => x >= 0 && y >= 0 && x < page.width && y < page.height && data[(Math.floor(y) * page.width + Math.floor(x)) * 4 + 3]! > 110;
@@ -226,20 +239,23 @@ class Sky {
   }
 
   private tick = (now: number) => {
-    const pen = this.pen;
-    if (!pen) return;
+    this.frame = requestAnimationFrame(this.tick);
     const elapsed = this.lastTime ? now - this.lastTime : 16;
     this.lastTime = now;
-    this.keepUp(elapsed);
+    sea.prepare();
+    // The plain white page covers everything, so there is nothing to draw yet.
+    if (document.documentElement.dataset.plain === 'on') return;
+    const start = performance.now();
     const pace = Math.min(elapsed / 16.7, 2.4);
     this.speed = Math.max(this.isCruising ? CRUISE_SPEED : 0, this.speed * 0.962 ** pace);
     const scrolled = Math.abs(scrollY - this.lastScroll);
     this.lastScroll = scrollY;
-    this.waterline = sea.waterline;
     if (scrolled < this.height) this.speed = Math.max(this.speed, Math.min(0.22, scrolled / 260));
+    this.waterline = sea.waterline;
 
     const boxes = new Map<Shape, DOMRect>();
     for (const shape of this.shapes) {
+      if (Math.abs(shape.element.offsetWidth - shape.width) > 1) this.measure(shape);
       const box = shape.element.getBoundingClientRect();
       const isOnScreen = box.bottom > 0 && box.top < this.height && box.width > 0;
       const age = now - shape.changedAt;
@@ -248,14 +264,15 @@ class Sky {
       if ((!isOnScreen || isBroken) && shape.isVisible) { shape.isVisible = false; this.letGo(shape, isBroken ? 9 : 2, isBroken); }
       boxes.set(shape, box);
     }
-
-    pen.clearRect(0, 0, this.width, this.height);
-    pen.globalCompositeOperation = 'lighter';
-    for (const star of this.stars) {
+    this.stars.forEach((star, index) => {
       this.move(star, boxes, now, pace);
-      this.draw(pen, star, now);
-    }
-    this.frame = requestAnimationFrame(this.tick);
+      this.look(star, now, index * NUMBERS_EACH);
+    });
+    this.keepUp(elapsed, performance.now() - start);
+
+    sea.frame(now, elapsed, this.looks, this.stars.length, TONE_NUMBERS);
+    if (this.canvas) this.canvas.style.display = sea.isRunning ? 'none' : '';
+    if (!sea.isRunning) this.paint();
   };
 
   private move(star: Star, boxes: Map<Shape, DOMRect>, now: number, pace: number) {
@@ -308,7 +325,9 @@ class Sky {
     star.y += star.vy * pace;
   }
 
-  private draw(pen: CanvasRenderingContext2D, star: Star, now: number) {
+  /** Works out how one star looks right now, and notes it down for whoever draws it. */
+  private look(star: Star, now: number, at: number) {
+    const { looks } = this;
     const twinkle = 0.72 + Math.sin(now / 700 + star.phase) * 0.28;
     const near = 1 - star.distance;
     let size = Math.min(5.5, 0.75 + star.size * 0.42 / Math.sqrt(star.distance));
@@ -323,38 +342,82 @@ class Sky {
       strength = Math.min(1, (star.fallsUntil - now) / 700);
       size = 4.5;
     }
+    let { x, y } = star;
+    let halfLength = size;
+    let halfWidth = size;
+    let angle = 0;
+    let isStreak = 0;
+
     if (!star.shape && this.speed > 0.05 && star.fallsUntil <= now) {
       // At speed a star is a line that points away from the middle of the screen.
       const before = star.distance + this.speed * 0.075;
-      const tailX = star.x + star.worldX / before - star.worldX / star.distance;
-      const tailY = star.y + star.worldY / before - star.worldY / star.distance;
-      if (Math.abs(tailX - star.x) + Math.abs(tailY - star.y) > 3) {
-        pen.globalAlpha = Math.min(0.85, strength * (0.8 + this.speed));
-        pen.strokeStyle = `rgb(${COLOURS[star.tone]})`;
-        pen.lineWidth = Math.min(2.4, size * 0.42);
-        pen.beginPath();
-        pen.moveTo(tailX, tailY);
-        pen.lineTo(star.x, star.y);
-        pen.stroke();
-        return;
+      const alongX = star.worldX / star.distance - star.worldX / before;
+      const alongY = star.worldY / star.distance - star.worldY / before;
+      const length = Math.hypot(alongX, alongY);
+      if (length > 3) {
+        isStreak = 1;
+        halfLength = length / 2;
+        halfWidth = Math.min(1.7, 0.5 + size * 0.24);
+        angle = Math.atan2(alongY, alongX);
+        x -= alongX / 2;
+        y -= alongY / 2;
+        strength = Math.min(0.9, strength * (0.8 + this.speed));
       }
     }
-    pen.globalAlpha = Math.min(1, strength);
-    const length = Math.min(5, 1 + Math.hypot(star.vx, star.vy) * 0.11);
-    const sprite = this.sprites.get(star.tone)!;
-    if (length > 1.5) {
-      const angle = Math.atan2(star.vy, star.vx);
-      pen.save();
-      pen.translate(star.x, star.y);
-      pen.rotate(angle);
-      pen.drawImage(sprite, -size * length, -size / 2, size * length * 1.5, size);
-      pen.restore();
-    } else pen.drawImage(sprite, star.x - size, star.y - size, size * 2, size * 2);
+    if (!isStreak) {
+      const stretch = Math.min(5, 1 + Math.hypot(star.vx, star.vy) * 0.11);
+      if (stretch > 1.5) {
+        angle = Math.atan2(star.vy, star.vx);
+        halfLength = size * stretch * 0.75;
+        halfWidth = size / 2;
+        x -= Math.cos(angle) * size * stretch * 0.25;
+        y -= Math.sin(angle) * size * stretch * 0.25;
+      }
+    }
+    looks[at] = x;
+    looks[at + 1] = y;
+    looks[at + 2] = halfLength;
+    looks[at + 3] = halfWidth;
+    looks[at + 4] = angle;
+    looks[at + 5] = TONES.indexOf(star.tone);
+    looks[at + 6] = Math.min(1, strength);
+    looks[at + 7] = isStreak;
+  }
+
+  /** The simple way, for browsers without a graphics card. */
+  private paint() {
+    const { pen, looks } = this;
+    if (!pen) return;
+    pen.clearRect(0, 0, this.width, this.height);
+    pen.globalCompositeOperation = 'lighter';
+    for (let index = 0; index < this.stars.length; index++) {
+      const [x, y, halfLength, halfWidth, angle, tone, strength, isStreak] = looks.subarray(index * NUMBERS_EACH, (index + 1) * NUMBERS_EACH) as unknown as [number, number, number, number, number, number, number, number];
+      pen.globalAlpha = strength;
+      if (isStreak) {
+        const alongX = Math.cos(angle) * halfLength;
+        const alongY = Math.sin(angle) * halfLength;
+        pen.strokeStyle = `rgb(${COLOURS[TONES[tone]!].join()})`;
+        pen.lineWidth = halfWidth * 1.4;
+        pen.beginPath();
+        pen.moveTo(x - alongX, y - alongY);
+        pen.lineTo(x + alongX, y + alongY);
+        pen.stroke();
+      } else if (angle) {
+        pen.save();
+        pen.translate(x, y);
+        pen.rotate(angle);
+        pen.drawImage(this.sprites[tone]!, -halfLength, -halfWidth, halfLength * 2, halfWidth * 2);
+        pen.restore();
+      } else pen.drawImage(this.sprites[tone]!, x - halfLength, y - halfWidth, halfLength * 2, halfWidth * 2);
+    }
   }
 
   /** On a slow computer, fewer stars and a smooth page are better than all of them. */
-  private keepUp(elapsed: number) {
-    this.slowFrames = elapsed > 27 && elapsed < 400 ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
+  private keepUp(elapsed: number, work: number) {
+    this.work = this.work * 0.95 + work * 0.05;
+    // With a graphics card only our own work counts. Without one, drawing is the slow part, and it shows in the time between frames.
+    const isSlow = sea.isRunning ? this.work > MOST_WORK_MS : elapsed > 27 && elapsed < 400 && document.hasFocus();
+    this.slowFrames = isSlow ? this.slowFrames + 1 : Math.max(0, this.slowFrames - 2);
     if (this.slowFrames < 24 || this.stars.length <= FEWEST_STARS) return;
     this.slowFrames = 0;
     this.stars.length = Math.max(FEWEST_STARS, Math.round(this.stars.length * 0.75));
@@ -362,7 +425,8 @@ class Sky {
   }
 }
 
-function glowSprite(colour: string): HTMLCanvasElement {
+function glowSprite(parts: Triple): HTMLCanvasElement {
+  const colour = parts.join();
   const sprite = document.createElement('canvas');
   sprite.width = 32;
   sprite.height = 32;

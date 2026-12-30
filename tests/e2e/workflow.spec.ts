@@ -83,9 +83,16 @@ test('the plain first page breaks into 81 pieces, and everything underneath stil
   const html = page.locator('html');
   await page.goto('/');
   await expect(html).toHaveAttribute('data-plain', 'on');
+  // The pieces are only there for a moment, so they are counted as they appear.
+  await page.evaluate(() => {
+    new MutationObserver(() => {
+      const pieces = document.querySelectorAll('.break-piece').length;
+      if (pieces) document.body.dataset.pieces = String(pieces);
+    }).observe(document.body, { childList: true });
+  });
   await page.getByRole('button', { name: '₹10,000' }).click();
   await expect(html).not.toHaveAttribute('data-plain', 'on');
-  await expect(page.locator('.break-piece')).toHaveCount(81);
+  await expect(page.locator('body')).toHaveAttribute('data-pieces', '81');
   await expect(page.getByTestId('hero-count')).toHaveText('81');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('₹10,000. For which project?');
