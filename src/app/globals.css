@@ -196,6 +196,70 @@
 .thread[data-on='true'] { stroke-dashoffset: 0; opacity: 0.95; transition: stroke-dashoffset 0.75s calc(0.15s + var(--i) * 0.13s) ease-in-out, opacity 0.15s calc(0.15s + var(--i) * 0.13s); }
 .thread-confirmed { stroke: var(--color-sky); filter: drop-shadow(0 0 5px var(--color-sky)); } .thread-unclear { stroke: var(--color-amber); filter: drop-shadow(0 0 5px var(--color-amber)); }
 
+/* The brief. Beside the questions it is a small live sheet. As the last step it is a full page, laid out like a document. */
+.brief-line { position: relative; display: grid; grid-template: 'label label' auto 'value value' auto 'source tools' auto / auto minmax(0, 1fr); column-gap: 0.75rem; padding-block: 0.375rem; border-bottom: 1px solid var(--color-line); }
+.brief-label { grid-area: label; position: relative; padding-top: 0.375rem; font-weight: 600; overflow-wrap: anywhere; }
+.brief-title, .brief-value { position: relative; display: block; width: 100%; overflow: hidden; resize: none; border: 1px solid transparent; border-radius: 0.25rem; background: transparent; padding: 0.375rem 0.5rem; overflow-wrap: anywhere; }
+.brief-value { grid-area: value; }
+.brief-title { width: calc(100% + 1rem); margin-inline: -0.5rem; padding-block: 0.25rem; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.3; }
+:is(.brief-title, .brief-value):hover { border-color: #b9c3de; }
+:is(.brief-title, .brief-value):focus { border-color: #8f9cc4; background: #fff; }
+.brief-source { grid-area: source; position: relative; padding-inline: 0.5rem; font-size: 0.9375rem; }
+.brief-tools { grid-area: tools; position: relative; display: flex; gap: 0.75rem; }
+@supports (field-sizing: content) { .brief-title, .brief-value { field-sizing: content; height: auto !important; } }
+@media (width >= 40rem) {
+  .brief-line { grid-template: 'label value tools' auto 'label source tools' auto / minmax(0, 8.5rem) minmax(0, 1fr) auto; }
+  .brief-tools { padding-top: 0.25rem; }
+}
+
+.brief-page .sheet { border-radius: 0.5rem; background: linear-gradient(172deg, #fffefb, #f6f0e4); box-shadow: 0 -1.5rem 8rem -2.5rem rgb(255 214 140 / 0.8), 0 3rem 6rem -2rem rgb(0 0 0 / 0.85); }
+.brief-page .brief-title { font-size: clamp(1.625rem, 1.05rem + 2.3vw, 3rem); line-height: 1.12; }
+.brief-page .brief-part { padding-block: 1.125rem; border-top: 1px solid #d9d0bb; }
+.brief-page .brief-line { border-bottom: 0; }
+.brief-page .brief-value { font-size: 1.1875rem; font-weight: 600; line-height: 1.4; }
+.brief-badge { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; min-height: 2.25rem; padding: 0.25rem 0.875rem; border-radius: 0.5rem; background: #ffe3e7; color: var(--color-rose-deep); font-weight: 700; }
+.brief-badge-ready { padding-left: 0.5rem; background: #d3f3de; color: #0f4c2d; }
+.brief-key { display: grid; place-items: center; min-width: 1.75rem; height: 1.75rem; padding-inline: 0.375rem; border-radius: 0.25rem; border: 1px solid #b9c3de; font-weight: 700; }
+/* The same highlighters as in the message, so everybody can see whose words a line holds. */
+.brief-key[data-source='quote'] { background: #bfeaff; border-color: transparent; }
+.brief-key[data-source='answer'] { background: #c6f1d5; border-color: transparent; }
+.brief-key[data-source='open'] { background: #ffe3e7; border: 0; border-bottom: 2px dashed var(--color-rose-deep); }
+@supports (field-sizing: content) {
+  .brief-page .brief-value { width: auto; min-width: 8rem; max-width: 100%; justify-self: start; }
+  .brief-page [data-source='quote'] .brief-value:not(:focus) { min-width: 0; background: #bfeaff; }
+  .brief-page [data-source='answer'] .brief-value:not(:focus) { min-width: 0; background: #c6f1d5; }
+  .brief-page [data-source='open'] .brief-value:not(:focus) { min-width: 0; background: #ffe3e7; border-bottom: 2px dashed var(--color-rose-deep); }
+}
+@media (width >= 48rem), print {
+  .brief-page .brief-part { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); column-gap: 1.5rem; }
+  .brief-page .brief-part > h3 { padding-top: 0.625rem; line-height: 1.3; }
+  .brief-page .brief-part > ul { grid-area: 1 / 2 / span 2; margin-top: 0; }
+  .brief-page .brief-line { grid-template: 'label value source' auto / minmax(0, 10rem) minmax(0, 1fr) auto; padding-block: 0.25rem; }
+  .brief-page .brief-label { padding-top: 0.5rem; }
+  .brief-page .brief-source { padding-top: 0.5625rem; text-align: right; }
+  .brief-page .brief-value { align-self: start; }
+  .brief-page .brief-add { place-self: start; margin: 0.25rem 0 0 -0.25rem; }
+}
+/* With a mouse, the tools of a line take the place of its source while the pointer is on it. On touch screens they are always there. */
+@media (width >= 48rem) and (hover: hover) {
+  .brief-page .brief-tools { grid-area: source; justify-self: end; opacity: 0; }
+  .brief-page .brief-line:is(:hover, :focus-within) .brief-tools, .brief-page .brief-part:is(:hover, :focus-within) .brief-add { opacity: 1; }
+  .brief-page .brief-line:is(:hover, :focus-within) .brief-source, .brief-page .brief-add { opacity: 0; }
+}
+@media (width >= 48rem) and (hover: none) {
+  .brief-page .brief-line { grid-template: 'label value source tools' auto / minmax(0, 10rem) minmax(0, 1fr) auto auto; }
+}
+.brief-sign { grid-template-columns: 1fr 1fr; column-gap: 3rem; margin-top: 4.5rem; break-inside: avoid; }
+.brief-sign p { border-top: 1px solid var(--color-ink); padding-top: 0.375rem; font-size: 0.9375rem; }
+
+/* The small sheet grows into the page, and back. Browsers that can't do this just show the page. */
+.sheet-moves { view-transition-name: brief-sheet; }
+::view-transition-group(brief-sheet) { animation-duration: 0.85s; animation-timing-function: cubic-bezier(0.2, 0.75, 0.15, 1); }
+::view-transition-old(brief-sheet), ::view-transition-new(brief-sheet) { height: 100%; overflow: clip; object-fit: cover; object-position: 0 0; animation-duration: 0.5s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.5s; }
+/* What leaves goes first, so two texts never stand on top of each other for long. */
+::view-transition-old(brief-sheet), ::view-transition-old(root) { animation-duration: 0.22s; }
+
 /* Printing shows only the brief: no sky, no header, no controls and no page scroll box. */
 @media print {
   @page { margin: 1.5cm; }
@@ -205,11 +269,14 @@
   main *:has(#brief) { display: block !important; max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; grid-template-columns: none !important; }
   #brief { position: static !important; max-height: none !important; }
   #brief .sheet { margin: 0 !important; padding: 0 !important; overflow: visible !important; max-height: none !important; min-height: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-  #brief .sheet input:not([type='checkbox']) { width: 100% !important; margin: 0 !important; padding-left: 0 !important; border-color: transparent !important; background: transparent !important; }
-  #brief .sheet textarea { border-color: transparent !important; background: transparent !important; }
-  @supports (field-sizing: content) {
-    #brief .sheet textarea { height: auto !important; field-sizing: content; }
-  }
-  #brief li, #brief fieldset { break-inside: avoid; }
+  #brief .sheet { background: none !important; }
+  #brief .brief-title { width: 100% !important; margin: 0 !important; padding-left: 0 !important; font-size: 2rem !important; }
+  .brief-badge, .brief-tools, .brief-add { display: none !important; }
+  .brief-page .brief-part { grid-template-columns: 8.5rem minmax(0, 1fr); column-gap: 1rem; padding-block: 0.625rem; }
+  .brief-page .brief-line { grid-template-columns: 8.5rem minmax(0, 1fr) auto; padding-block: 0.125rem; }
+  .brief-page .brief-value { font-size: 1rem; }
+  /* Browsers leave out backgrounds on paper. These ones say whose words a line holds. */
+  #brief :is(.brief-value, .brief-key) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #brief li, #brief .brief-part { break-inside: avoid; }
   #brief h3 { break-after: avoid; }
 }

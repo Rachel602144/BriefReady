@@ -58,6 +58,8 @@ class Sea {
   private depth = 0;
   private depthGoal = 0;
   private looksUpFrom = 0;
+  /** The finished brief on the page. The horizon follows its top edge. */
+  private page: HTMLElement | null = null;
 
   /** True once the graphics card is ready. Until then, and wherever it never is, the stars are drawn the simple way. */
   get isRunning() { return this.painter?.state === 'ready'; }
@@ -116,6 +118,9 @@ class Sea {
 
   /** How far down the page the camera starts to look up into the stars. On the first page that is the very top. */
   lookUpFrom(scroll: number) { this.looksUpFrom = scroll; }
+
+  /** Stands a sheet of the page in the water, with the sun behind its top edge. Null gives the view back. */
+  present(page: HTMLElement | null) { this.page = page; }
 
   /** Where the 81 sheets will stand on the screen, for the pieces of the broken page to land on. */
   landing(): { x: number; y: number; width: number; height: number }[] | null {
@@ -191,6 +196,10 @@ class Sea {
     const isSceneOnly = this.count === null && !this.isFlying;
     const level = isSceneOnly ? (isNarrow ? -0.78 : -0.66) : isNarrow ? -0.42 : this.count === 1 ? -0.31 : -0.24;
     const up = Math.min(1, Math.max(0, scrollY - this.looksUpFrom) / (innerHeight * 0.8));
+    if (this.page) {
+      const edge = this.page.getBoundingClientRect().top + innerHeight * 0.045;
+      return { shift: [isNarrow ? 0.42 : 0.36, Math.min(1.25, Math.max(-0.7, 1 - (2 * edge) / innerHeight))], lens: [reach, reach / wide] };
+    }
     // The brief is ready: the sun comes up again under the last question.
     if (up > 0.6 && this.count === 1 && moodNow() === 'safe') return { shift: [isNarrow ? 0 : -0.52, isNarrow ? -1.1 : -0.5], lens: [reach, reach / wide] };
     return { shift: [isNarrow || isSceneOnly ? 0 : 0.36, level - up * 1.08], lens: [reach, reach / wide] };
@@ -205,7 +214,8 @@ class Sea {
     this.palette.sunHeight = mix(this.palette.sunHeight, isQuiet ? -0.09 : mood.sunHeight, ease(0.9, seconds));
 
     const { shift } = this.view();
-    this.horizon = mix(this.horizon, shift[1], ease(3.2, seconds));
+    // Once the horizon is behind the brief, it stays there while somebody scrolls.
+    this.horizon = mix(this.horizon, shift[1], ease(this.page && Math.abs(shift[1] - this.horizon) < 0.4 ? 14 : 3.2, seconds));
     this.side = mix(this.side, shift[0], ease(2.4, seconds));
     this.light = mix(this.light, isQuiet ? 0.6 : 1, ease(1.6, seconds));
     this.lookX = mix(this.lookX, this.pointerX * 0.28 + Math.sin(now / 5200) * 0.1, ease(2, seconds));
@@ -227,6 +237,7 @@ class Sea {
       if (this.under > 0 && index >= DRIFTING_FROM && index < DRIFTING_TO) this.drift(sheet, index, seconds);
       else if (sheet.isSunk) Object.assign(sheet, { isSunk: false, isUp: false, light: 0 });
       else if (this.isFlying) this.streamPast(sheet, seconds);
+      else if (this.page && count === 1 && index === 0) this.handOver(sheet, seconds);
       else if (index < count) this.stand(sheet, index, count, hasJustLanded, now, seconds);
       else this.sink(sheet, seconds);
     });
@@ -246,6 +257,12 @@ class Sea {
     sheet.y = mix(sheet.y, -0.05 + Math.sin(now / 1100 + sheet.seed * 40) * 0.035 + (count === 1 ? 0.16 : 0), ease(2.6, seconds));
     sheet.light = mix(sheet.light, count === 1 ? 1.25 : 0.82 + Math.sin(now / 900 + sheet.seed * 60) * 0.1, ease(1.9, seconds));
     sheet.speed = 0;
+  }
+
+  /** The last sheet has become the brief on the page. It leaves without sinking. */
+  private handOver(sheet: Sheet, seconds: number) {
+    sheet.light = Math.max(0, sheet.light - seconds * 3);
+    if (sheet.light === 0) sheet.isUp = false;
   }
 
   private sink(sheet: Sheet, seconds: number) {

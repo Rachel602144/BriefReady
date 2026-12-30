@@ -15,11 +15,14 @@ const NEXT_AFTER_MS = 750;
 interface QuestionStageProps {
   review: Review;
   changes: BriefChanges;
+  /** The brief has the page to itself. The questions wait, and keep their place. */
+  isHidden: boolean;
   onAnswer: (questionId: string, answer: string | null) => void;
+  onTurnTo: (step: 'questions' | 'brief') => void;
 }
 
 /** One question at a time, in big letters. Answer with a tap, or with the keys 1, 2 and 3. */
-export function QuestionStage({ review, changes, onAnswer }: QuestionStageProps) {
+export function QuestionStage({ review, changes, isHidden, onAnswer, onTurnTo }: QuestionStageProps) {
   const ownId = useId();
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [isList, setIsList] = useState(false);
@@ -75,14 +78,16 @@ export function QuestionStage({ review, changes, onAnswer }: QuestionStageProps)
     return () => removeEventListener('keydown', onKey);
   });
 
+  const toBrief = <button type="button" className="button-main min-h-14 px-7 text-xl" onClick={() => onTurnTo('brief')}>See the finished brief</button>;
+
   const saveOwnWords = (event: FormEvent) => {
     event.preventDefault();
     if (ownWords.trim()) answer(ownWords.trim());
   };
 
   return (
-    <section ref={stage} id="questions" aria-labelledby="questions-title" className="flex flex-col">
-      <h2 id="questions-title" className="text-2xl sm:text-3xl">2. Ask the client</h2>
+    <section ref={stage} id="questions" aria-labelledby="questions-title" hidden={isHidden} className="flex flex-col">
+      <h2 id="questions-title" tabIndex={-1} className="text-2xl outline-none sm:text-3xl">2. Ask the client</h2>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
         {open.length > 0 && <CopyButton look="main" text={questionsAsMessage(open)}>{open.length === 1 ? 'Copy the question as a message' : `Copy all ${open.length} questions as a message`}</CopyButton>}
         {questions.length > 0 && <button type="button" className="link-light" aria-pressed={isList} onClick={() => setIsList(!isList)}>{isList ? 'One at a time' : 'Show all as a list'}</button>}
@@ -93,7 +98,7 @@ export function QuestionStage({ review, changes, onAnswer }: QuestionStageProps)
         <span className="pb-2 text-lg leading-snug">{count === 1 ? <>project left on<br />the big questions</> : <>different projects<br />still fit</>}</span>
       </p>
 
-      {isList ? <div className="mt-6"><QuestionList questions={questions} answers={changes.answers} onAnswer={onAnswer} /></div> : current ? (
+      {isList ? <div className="mt-6"><QuestionList questions={questions} answers={changes.answers} onAnswer={onAnswer} />{open.length === 0 && <p className="mt-6">{toBrief}</p>}</div> : current ? (
         <div key={current.id} className="mt-6">
           <p className="text-mist"><strong className="text-white">{PRIORITY_NAMES[current.priority].name}.</strong> {PRIORITY_NAMES[current.priority].explanation}</p>
           <h3 ref={heading} tabIndex={-1} className="font-display focus-in mt-2 text-2xl outline-none [overflow-wrap:anywhere] sm:text-3xl">{current.question}</h3>
@@ -137,8 +142,11 @@ export function QuestionStage({ review, changes, onAnswer }: QuestionStageProps)
       ) : (
         <div className="mt-6">
           <h3 ref={heading} tabIndex={-1} className="font-display focus-in text-2xl outline-none sm:text-3xl">Nothing is left to ask.</h3>
-          <p className="mt-2 text-lg text-mist">Copy the brief, send it to the client, and give your price.</p>
-          {questions.length > 0 && <button type="button" className="link-light mt-3" onClick={() => goTo(questions[0]!.id)}>Go through the answers again</button>}
+          <p className="mt-2 text-lg text-mist">Read the brief once, send it to the client, and give your price.</p>
+          <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+            {toBrief}
+            {questions.length > 0 && <button type="button" className="link-light" onClick={() => goTo(questions[0]!.id)}>Go through the answers again</button>}
+          </p>
         </div>
       )}
     </section>

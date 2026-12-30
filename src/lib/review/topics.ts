@@ -95,7 +95,7 @@ export const CHECKLISTS: Record<ProjectType, ChecklistItem[]> = {
     item('look', 'critical'),
     item('scope_size', 'critical', { label: 'Number of designs', ifGuessed: 'The client may expect three options when you priced one.', question: 'How many designs or options do you want?', choices: ['1 final design', '2 to 3 options to choose from', 'More than 3 options'] }),
     item('launch_date', 'critical', { label: 'Delivery date', question: 'When do you need the final files?' }),
-    item('file_formats', 'important'), item('revisions', 'important'),
+    item('file_formats', 'important', { label: 'Where it will be used', ifGuessed: 'A shop sign and an Instagram picture need different files.' }), item('revisions', 'important'),
     item('finished_when', 'important', { choices: ['I approve one of the options', 'I approve after the agreed changes', 'Our team votes on it'] }),
     item('budget', 'important'), item('usage_rights', 'optional'),
   ],

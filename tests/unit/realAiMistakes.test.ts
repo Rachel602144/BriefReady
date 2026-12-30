@@ -161,6 +161,14 @@ describe('mistakes the real AI made', () => {
     const logo = review('Purana logo accha nahi lagta. Naya logo chahiye. Jaldi nahi hai.', 'design', []);
     expect(logo.points.find(({ topic }) => topic === 'launch_date')!.quotes[0]!.text).toBe('Jaldi nahi hai');
     expect(logo.points.find(({ topic }) => topic === 'look')).toMatchObject({ status: 'missing' });
+    // The AI filed "use it on the shop sign" under who owns the logo, and "a few options" was not seen as open.
+    const cafe = review('I need a logo for my cafe. Please send a few options. We will use it on the shop sign and on Instagram. We need it before we open.', 'design', [point('usage_rights', 'Sign and Instagram use', 'use it on the shop sign and on Instagram')]);
+    expect(cafe.blocked).toHaveLength(0);
+    expect(cafe.points.filter(({ quotes }) => quotes.length > 0).map(({ label, status, quotes }) => [label, status, quotes[0]!.text])).toEqual([
+      ['Type of project', 'confirmed', 'logo for my cafe'], ['Where it will be used', 'confirmed', 'use it on the shop sign and on Instagram'],
+      ['Number of designs', 'unclear', 'a few options'], ['Delivery date', 'unclear', 'before we open'],
+    ]);
+    expect(review('Send me the logo as PNG and SVG.', 'design', []).points.find(({ topic }) => topic === 'file_formats')).toMatchObject({ label: 'File formats', status: 'confirmed' });
     expect(review('Scrape 500 prices daily and put in google sheet. How soon can you do?', 'automation', []).points.filter(({ status }) => status !== 'missing').map(({ topic }) => topic)).not.toEqual(expect.arrayContaining(['launch_date']));
   });
 

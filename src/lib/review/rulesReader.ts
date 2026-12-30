@@ -1,3 +1,4 @@
+import { saysWhereItIsUsed } from './claimCheck';
 import { clauseAround, isNegated, spanAt } from './quotes';
 import type { ProjectType, ReaderResult, SuggestedPoint, TopicId } from './types';
 import { findVagueWords } from './vagueWords';
@@ -85,6 +86,7 @@ const DATE_PATTERNS = [
 
 const LOOSE_DATE_PATTERNS: [RegExp, string][] = [
   [/\b(?:next (?:week|month|year)|this month|in a (?:few|couple of) (?:days|weeks|months)|sometime (?:next|this) (?:week|month))\b/gi, 'This gives a rough time, not a day you can plan for.'],
+  [/\bbefore (?:we|i|(?:my|our|the) \w+) (?:open|launch|start)s?\b/gi, 'Only the client knows which day that is.'],
   [/\b(?:by |before |on )?\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, 'This date can be read as day/month or month/day.'],
 ];
 
@@ -92,6 +94,9 @@ const COUNT_PATTERNS = [
   new RegExp(`\\b${NUMBER}(?: ?(?:-|to|or) ?${NUMBER})?[- ]?(?:(?:instagram|facebook|linkedin|social media|product|blog|different|unique|short|web) )?(?:pages?|pager|screens?|posts?|products?|designs?|videos?|clips?|reels?|options?|concepts?|articles?|flyers?|posters?|banners?|logos?)(?: (?:a|per|every|each) (?:week|month|day))?\\b`, 'gi'),
   /\b(?:single[- ]page|one[- ]pager?)\b/gi,
 ];
+/** In design work "a few options" is the size of the job, and nobody knows how many that is. */
+const LOOSE_COUNT_PATTERN = /\b(?:a (?:few|couple of)|few|some|several|multiple|many|different) (?:(?:different|nice|good|design|logo|unique) )*(?:options?|designs?|concepts?|versions?|variations?|samples?|drafts?)\b/gi;
+const WHERE_USED_PATTERN = /\b(?:us(?:e[ds]?|ing)|put|print(?:ed)?|show[ns]?) (?:(?:it|them|this|that|the \w+) )?(?:on|in|for|at|as) [^.;!?\n]{2,90}?(?=[.;!?\n]|$|,? (?:and |but )?(?:i|we|it|no|please|(?:my |our )?budget)\b)/gi;
 const APPROXIMATE = /\b(?:about|around|approx(?:imately)?|roughly|maybe|some|nearly|at least|up ?to|minimum|kam se kam|lagbhag)\s+$/i;
 
 const DURATION_PATTERN = new RegExp(`\\b${NUMBER}(?: ?(?:-|to) ?${NUMBER})?[- ]?(?:seconds?|secs?|minutes?|mins?)(?: long)?\\b`, 'gi');
@@ -179,6 +184,10 @@ export function readWithRules(message: string, knownType?: ProjectType): ReaderR
         isVague: isApproximate, reason: isApproximate ? 'This is an estimate, so the final number can still grow.' : '',
       }));
     }
+  }
+  if (projectType === 'design') {
+    for (const match of message.matchAll(LOOSE_COUNT_PATTERN)) points.push(suggestion('scope_size', 'Amount of work', match[0], { isVague: true, reason: 'This is not a number, and every extra design is extra work.' }));
+    for (const match of message.matchAll(WHERE_USED_PATTERN)) if (saysWhereItIsUsed(match[0])) points.push(suggestion('file_formats', 'Where it will be used', match[0]));
   }
   if (projectType === 'video') {
     for (const match of message.matchAll(DURATION_PATTERN)) points.push(suggestion('duration', 'Length', match[0]));

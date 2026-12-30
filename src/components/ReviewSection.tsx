@@ -18,9 +18,11 @@ interface ReviewSectionProps {
   activePointId: string | null;
   onShowQuote: (pointId: string) => void;
   onCorrect: (pointId: string, correction: 'confirmed' | 'unclear' | 'removed' | null) => void;
+  onTurnTo: (step: 'questions' | 'brief') => void;
 }
 
-export function ReviewSection({ review, changes, activePointId, onShowQuote, onCorrect }: ReviewSectionProps) {
+export function ReviewSection({ review, changes, activePointId, onShowQuote, onCorrect, onTurnTo }: ReviewSectionProps) {
+  const next = openQuestions(review, changes).length > 0 ? 'questions' : 'brief';
   const foundNothing = review.points.every((point) => point.status === 'missing');
   return (
     <section id="review" aria-labelledby="review-title">
@@ -71,9 +73,7 @@ export function ReviewSection({ review, changes, activePointId, onShowQuote, onC
         })}
       </div>
       <p className="mt-9 text-center">
-        {openQuestions(review, changes).length > 0
-          ? <a href="#questions" className="button-main min-h-14 px-8 text-xl">Next: ask the client</a>
-          : <a href="#brief" className="button-main min-h-14 px-8 text-xl">Next: copy the brief</a>}
+        <a href={`#${next}`} onClick={(event) => { event.preventDefault(); onTurnTo(next); }} className="button-main min-h-14 px-8 text-xl">{next === 'questions' ? 'Next: ask the client' : 'Next: copy the brief'}</a>
       </p>
     </section>
   );

@@ -18,6 +18,13 @@ const A_CHECK = /accept|approv|criteria|\b(?:after|once|when|tests?|tested|pass(
 /** "5 pages" is an amount of work. "4 rooms" is a hotel. */
 export const WORK_UNIT = /\b(?:pager|(?:page|screen|section|product|item|sku|post|article|blog|word|video|clip|reel|design|option|concept|logo|flyer|poster|banner|photo|image|picture|slide|form|template|email|newsletter|level|module|feature|report|invoice|record|row|episode|size|version|variant|drawing|illustration|chart|sheet|chapter|lesson|question|song|track|card|label|icon|campaign|ad|landing page|keyword)s?)\b/i;
 
+/** The places a design ends up in. They decide which files the client needs. */
+const PLACE = /\b(?:instagram|facebook|whats ?app|linkedin|youtube|social media|web ?site|(?:shop|store) ?(?:sign|front|board)s?|sign ?boards?|signage|packag(?:ing|es?)|labels?|boxes|cups?|bags?|t-?shirts?|uniforms?|menus?|(?:visiting|business) cards?|letterheads?|banners?|hoardings?|flyers?|posters?|stickers?)\b/i;
+const IS_USED = /\b(?:us(?:e[ds]?|ing)|put|print(?:ed)?|show[ns]?|goes|for)\b/i;
+const IS_OWNED = /\b(?:rights?|licen[cs]es?|own(?:s|ed|ership)?|copyright|exclusive(?:ly)?)\b/i;
+/** "Use it on the shop sign" says where a design is used. It does not say who owns it. */
+export const saysWhereItIsUsed = (words: string) => PLACE.test(words) && IS_USED.test(words) && !IS_OWNED.test(words);
+
 const CUES: Partial<Record<TopicId, { about: string; words: RegExp }>> = {
   audience: { about: 'who it is for', words: /customer|client|user|people|student|parent|member|teacher|patient|visitor|reader|viewer|audience|buyer|guest|donor|farmer|employee|staff|team|compan|business|owner|adult|teen|child|kids?|famil|women|men\b|girl|boy|senior|tourist|couple|age[ds]?\b|professionals|freelancer|\bfor (?:the )?[a-z]+s\b/i },
   file_formats: { about: 'file formats', words: /\b(?:png|jpe?g|svg|pdf|ai|psd|eps|mp4|mov|gif|webp|figma|docx?|pptx?|xlsx?|excel|csv|formats?|files?|vector|print|editable)\b/i },
@@ -51,6 +58,7 @@ export function quoteOffTopic(topic: TopicId, quote: string, clause: string): st
     // "Employees apply, managers approve" is how their app works. It does not say who signs off your work.
     case 'approver': return !CUES.approver!.words.test(clause) || (/\bapproves?\W*$/i.test(quote) && !/\b(?:i|we|my|our|me|us)\b/i.test(quote) && !/^\s*(?:it|this|the|each|every|final)\b/i.test(clause.slice(clause.indexOf(quote) + quote.length))) ? nothingAbout(CUES.approver!.about) : null;
     case 'duration': return HAS_DIGIT.test(quote) && !SHORT_TIME.test(quote) ? nothingAbout('a length in time') : null;
+    case 'file_formats': return CUES.file_formats!.words.test(clause) || saysWhereItIsUsed(quote) ? null : nothingAbout(CUES.file_formats!.about);
     case 'look': return BARE_COUNT.test(quote) || MONEY.test(quote) ? nothingAbout('the look') : null;
     default: {
       const cue = CUES[topic];

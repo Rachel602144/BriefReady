@@ -3,7 +3,8 @@ import type { BriefChanges } from '@/lib/brief/changes';
 import type { Review } from '@/lib/review/types';
 
 /** On a phone the brief is further down the page, so this bar shows what the last answer did to it. */
-export function ProgressStrip({ review, changes }: { review: Review; changes: BriefChanges }) {
+export function ProgressStrip({ review, changes, isBriefPage, onTurnTo }: { review: Review; changes: BriefChanges; isBriefPage: boolean; onTurnTo: (step: 'questions' | 'brief') => void }) {
+  const other = isBriefPage ? 'questions' : 'brief';
   const { count } = possibleProjects(review, changes);
   const { critical, important } = verdict(review, changes);
   const lastAnswer = Object.values(changes.answers).at(-1);
@@ -15,7 +16,7 @@ export function ProgressStrip({ review, changes }: { review: Review; changes: Br
         <span className="font-semibold">{count === 1 ? 'project left' : 'possible projects still fit'}</span>
         <span key={lastAnswer} className={`block truncate text-soft ${lastAnswer ? 'just-shown' : ''}`}>{lastAnswer ? `Added: ${lastAnswer}` : waitingFor}</span>
       </p>
-      <a href="#brief" className="shrink-0 font-semibold underline underline-offset-4">See brief</a>
+      <a href={`#${other}`} onClick={(event) => { event.preventDefault(); onTurnTo(other); }} className="shrink-0 font-semibold underline underline-offset-4">{isBriefPage ? 'Questions' : 'See brief'}</a>
     </div>
   );
 }

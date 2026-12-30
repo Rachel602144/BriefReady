@@ -120,7 +120,8 @@ function lineFor(point: ReviewPoint, review: Review, changes: BriefChanges): Bri
 const sectionOf = (point: ReviewPoint): BriefSectionId => (point.isExclusion ? 'not_included' : point.category);
 
 export function suggestedTitle(review: Review): string {
-  const named = review.points.find((point) => point.topic === 'project_type' && point.status === 'confirmed')?.quotes[0]?.text;
+  const confirmed = review.points.filter((point) => point.status === 'confirmed' && !point.isExclusion);
+  const named = (confirmed.find((point) => point.topic === 'project_type') ?? confirmed.find((point) => point.topic === 'deliverable'))?.quotes[0]?.text;
   if (!named) return `${PROJECT_TYPE_LABEL[review.projectType]} brief`;
   // "want an app for our members" is what they said. "App for our members" is a title.
   const title = named.replace(/^(?:(?:i|we) )?(?:want|need|looking for|make|build|create|design)(?: (?:to (?:make|build|create)|me|us))*\s+/i, '').replace(/^(?:an?|the) /i, '') || named;

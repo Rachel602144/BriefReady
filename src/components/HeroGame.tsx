@@ -91,8 +91,8 @@ export function HeroGame() {
             <div ref={bubble} data-plain-item className={`mt-8 max-w-2xl rounded-2xl rounded-bl-sm bg-[#e4e6eb] px-5 py-4 font-[Arial,sans-serif] text-xl text-[#1c1e21] ${isBreaking ? 'breaking' : ''}`}>
               {SAMPLE_REQUESTS[0]!.message}
             </div>
-            <div className="mt-7 flex flex-wrap gap-3">
-              {PRICES.map((amount) => <button key={amount} type="button" data-plain-item onClick={(event) => guess(amount, event.currentTarget)} className="button-main min-h-14 px-7 text-xl">{amount}</button>)}
+            <div className="mt-7 grid grid-cols-3 gap-2 sm:flex sm:gap-3">
+              {PRICES.map((amount) => <button key={amount} type="button" data-plain-item onClick={(event) => guess(amount, event.currentTarget)} className="button-main min-h-14 text-xl max-sm:px-1 sm:px-7">{amount}</button>)}
             </div>
           </>
         ) : (

@@ -1,9 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { type BriefChanges, changesSchema, NO_CHANGES } from '@/lib/brief/changes';
 import { evidenceHolds, reviewSchema } from '@/lib/review/reviewSchema';
 import type { Review } from '@/lib/review/types';
+import { sky } from '@/lib/sky/engine';
 import { BriefSection } from './BriefSection';
 import { MessageBand } from './MessageBand';
 import { ProgressStrip } from './ProgressStrip';
@@ -79,6 +81,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
   const [saveState, setSaveState] = useState<SaveState>(saved ? { kind: 'saved', id: saved.id } : { kind: 'not_saved' });
   const [briefId, setBriefId] = useState<string | null>(saved?.id ?? null);
   const [origin, setOrigin] = useState('');
+  const [isBriefPage, setIsBriefPage] = useState(false);
   const hasUnsavedChanges = useRef(false);
   const shouldShowVerdict = useRef(false);
   const shouldShowForm = useRef(false);
@@ -113,6 +116,32 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
     document.documentElement.dataset.review = 'on';
     return () => { delete document.documentElement.dataset.review; };
   }, [hasReview]);
+
+  /** Steps 2 and 3 share one place: the questions beside a small live brief, or the brief as a full page. The sheet grows from one into the other. */
+  const turnTo = useCallback((step: 'questions' | 'brief') => {
+    const turn = (behavior: ScrollBehavior) => {
+      flushSync(() => setIsBriefPage(step === 'brief'));
+      document.getElementById(step)?.scrollIntoView({ behavior });
+      document.getElementById(`${step}-title`)?.focus({ preventScroll: true });
+    };
+    const isTurning = isBriefPage !== (step === 'brief');
+    if (!isTurning || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      turn('auto');
+      return;
+    }
+    sky.rush(0.8);
+    const transition = document.startViewTransition(() => turn('instant'));
+    // The browser may skip the movement, for example in a tab that is not in front. The page has changed all the same.
+    for (const promise of [transition.ready, transition.finished]) promise.catch(() => undefined);
+  }, [isBriefPage]);
+
+  // Paper always gets the full page, wherever printing was started.
+  useEffect(() => {
+    if (isBriefPage) return undefined;
+    const open = () => { flushSync(() => setIsBriefPage(true)); };
+    addEventListener('beforeprint', open);
+    return () => removeEventListener('beforeprint', open);
+  }, [isBriefPage]);
 
   const updateChanges = useCallback((update: (current: BriefChanges) => BriefChanges) => {
     hasUnsavedChanges.current = true;
@@ -150,6 +179,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
       draft.write('');
       setReview(result);
       setChanges(NO_CHANGES);
+      setIsBriefPage(false);
       setActivePointId(null);
       setBriefId(null);
       setSaveState({ kind: 'not_saved' });
@@ -171,6 +201,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
     browserCopy.clear();
     draft.write('');
     shouldShowForm.current = true;
+    setIsBriefPage(false);
     setReview(null);
     setChanges(NO_CHANGES);
     setMessage('');
@@ -225,18 +256,18 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
 
   return (
     <>
-      <StepBar review={review} changes={changes} />
-      <MessageBand review={review} changes={changes} activePointId={activePointId} isReading={isReading} onSelectPoint={showPoint} onRetryWithAi={() => void startReview(review.request)} onStartOver={startOver} />
+      <StepBar review={review} changes={changes} isBriefPage={isBriefPage} onTurnTo={turnTo} />
+      <MessageBand review={review} changes={changes} activePointId={activePointId} isReading={isReading} onSelectPoint={showPoint} onRetryWithAi={() => void startReview(review.request)} onStartOver={startOver} onTurnTo={turnTo} />
       <div className="wide py-8 lg:py-10">
         {error && <p role="alert" className="mb-6 rounded-lg bg-rose-wash px-4 py-3 font-semibold text-rose-deep">{error}</p>}
-        <ReviewSection review={review} changes={changes} activePointId={activePointId} onShowQuote={showQuote} onCorrect={correct} />
-        <div className="mt-20 grid gap-x-12 gap-y-12 lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-          <QuestionStage review={review} changes={changes} onAnswer={answer} />
-          <BriefSection review={review} changes={changes} onChange={updateChanges} />
+        <ReviewSection review={review} changes={changes} activePointId={activePointId} onShowQuote={showQuote} onCorrect={correct} onTurnTo={turnTo} />
+        <div className={`mt-20 ${isBriefPage ? 'min-h-dvh' : 'grid gap-x-12 gap-y-12 lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]'}`}>
+          <QuestionStage review={review} changes={changes} isHidden={isBriefPage} onAnswer={answer} onTurnTo={turnTo} />
+          <BriefSection review={review} changes={changes} onChange={updateChanges} isPage={isBriefPage} onTurnTo={turnTo} />
         </div>
-        {canSave && <div className="mt-12"><SavePanel state={saveState} link={briefId && origin ? `${origin}/b/${briefId}` : null} onSave={() => void save()} onDelete={deleteSaved} /></div>}
+        {canSave && <div className={`mt-12 ${isBriefPage ? 'mx-auto max-w-[64rem]' : ''}`}><SavePanel state={saveState} link={briefId && origin ? `${origin}/b/${briefId}` : null} onSave={() => void save()} onDelete={deleteSaved} /></div>}
       </div>
-      <div className="sticky bottom-0 z-10 lg:hidden"><ProgressStrip review={review} changes={changes} /></div>
+      <div className="sticky bottom-0 z-10 lg:hidden"><ProgressStrip review={review} changes={changes} isBriefPage={isBriefPage} onTurnTo={turnTo} /></div>
     </>
   );
 }

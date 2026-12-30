@@ -79,6 +79,33 @@ test('a judge can go from a pasted message to a copied brief without help', asyn
   expect(brief).toContain('- Launch date: In 2 to 3 weeks');
   expect(brief).toContain('- Budget: To be confirmed');
   expect(brief).not.toContain('delivery');
+
+  // The last step works at any time. It gives the brief the whole page, and what is open stays marked as open.
+  await steps.getByRole('link').nth(2).click();
+  await expect(page.getByRole('heading', { name: '3. Your brief so far' })).toBeFocused();
+  await expect(steps.getByRole('link').nth(2)).toHaveAttribute('aria-current', 'step');
+  await expect(page.locator('#questions')).toBeHidden();
+  await expect(page.getByRole('list', { name: 'Where the lines come from' })).toHaveText(/1in the client’s words3answered by the client1changed by you4still open/);
+  await page.getByRole('button', { name: 'Back to the questions' }).filter({ visible: true }).click();
+  await expect(page.getByRole('heading', { name: '2. Ask the client' })).toBeFocused();
+
+  const question = page.locator('#questions h3');
+  while (await page.getByRole('button', { name: 'See the finished brief' }).count() === 0) {
+    const asked = (await question.textContent())!;
+    await page.locator('#questions .choice').first().click();
+    await expect(question).not.toHaveText(asked);
+  }
+  await page.getByRole('button', { name: 'See the finished brief' }).click();
+  await expect(page.getByRole('heading', { name: '3. Your brief is ready' })).toBeFocused();
+  await page.getByRole('button', { name: 'Copy as Markdown' }).click();
+  expect(await copied(page)).toContain('# Website for my bakery');
+  expect(await copied(page)).not.toContain('To be confirmed');
+
+  // On paper there is only the brief, with a place for both sides to sign.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByText('Client, name and date')).toBeVisible();
+  await expect(page.locator('#brief').getByText('Ready to price')).toBeHidden();
+  await expect(steps).toBeHidden();
 });
 
 test('the example on the home page counts down from 81 to 1', async ({ page }) => {
@@ -179,6 +206,7 @@ test('nobody can lie past the check', async ({ page }) => {
   // The story: one message, followed step by step. The visitor may guess the lies first.
   await page.goto('/how-it-works');
   const story = page.locator('#story');
+  await page.addStyleTag({ content: '.slip-paper { animation: none !important; }' }); // the slips bob in the water, and a click waits for things that stand still
   await goToStep(page, 1);
   for (const doubted of ['Home delivery', 'Online orders', 'Budget']) await story.getByRole('button', { name: doubted }).click();
   await goToStep(page, 2);
@@ -351,6 +379,9 @@ test('has no automatic accessibility problems and nothing runs off the side', as
   await page.waitForTimeout(700); // let the counter finish moving, so colours are read at rest
   // The bar at the top may cover half a button at its edge until somebody scrolls. That is not a small button.
   await page.addStyleTag({ content: '.step-bar { position: static !important; }' });
+  await check({ isScrolledThrough: true });
+  await page.getByRole('navigation', { name: 'Steps' }).getByRole('link').nth(2).click(); // the brief as a full page
+  await expect(page.locator('#questions')).toBeHidden();
   await check({ isScrolledThrough: true });
 });
 

@@ -61,12 +61,14 @@ export function writeQuestions(
       const fromAi = usableQuestion(suggested.find((question) => question.topic === point.topic));
       const vague = point.quotes.map((quote) => findVagueWords(quote.text)[0]).find((match) => match?.word.topic === point.topic);
       const standard = topicText(projectType, point.topic);
+      // The client's own words come first, so they see what the question is about.
+      const saidBefore = point.status === 'unclear' && (point.topic === 'scope_size' || point.topic === 'launch_date') && point.quotes[0] ? `You wrote “${point.quotes[0].text}”. ` : '';
       const isOpenList = point.topic === 'deliverable' && point.status === 'unclear';
       const checklistPriority = CHECKLISTS[projectType].some((entry) => entry.topic === point.topic);
       return {
         id: `question-${point.id}`, pointId: point.id,
         priority: isOpenList ? 'critical' : checklistPriority ? topicPriority(projectType, point.topic) : 'important',
-        question: fromAi?.question ?? vague?.word.question(vague.text) ?? standard.question,
+        question: fromAi?.question ?? vague?.word.question(vague.text) ?? `${saidBefore}${standard.question}`,
         whyItMatters: fromAi?.whyItMatters ?? vague?.word.consequence ?? standard.ifGuessed,
         choices: fromAi?.choices ?? vague?.word.choices ?? standard.choices,
       };

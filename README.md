@@ -17,7 +17,8 @@ Built for HackTheFuture, problem statement "BriefReady: Project Brief Review".
 - Contradictions such as "single page" and "5 pages" are shown together and become the first question.
 - Questions sorted as Critical, Important or Optional, with three likely answers each. Copy one or all of them.
 - A brief beside the questions that rewrites itself with every answer, and a deliverables checklist. Every line can be edited, added or removed. Open points say "To be confirmed".
-- Copy as text or Markdown, download, or print just the brief and save it as a PDF.
+- **The finished brief is a page of its own.** The small live sheet grows into it. Every line carries the highlighter of its source: the client's words, the client's answer, your change, or still open.
+- Copy as text or Markdown, download, or print just the brief. On paper both sides can sign it.
 - A clear verdict, "Don't give a price yet", with a count of the different projects that still fit. It drops with each big answer: 81, 27, 9, 3, 1.
 - **"What would you charge?"** The home page lets you make the mistake first: price a 13-word message, then see the 81 projects it could mean.
 - **"How it works" follows one message under the sea.** An AI's seven claims come out of it, and three are lies. You can guess which. Then the real check runs in your browser: a real quote is the line that holds a claim up, and a claim without one sinks. No result is written down in advance.

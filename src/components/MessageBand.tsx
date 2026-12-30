@@ -22,10 +22,11 @@ interface MessageBandProps {
   onSelectPoint: (pointId: string) => void;
   onRetryWithAi: () => void;
   onStartOver: () => void;
+  onTurnTo: (step: 'questions' | 'brief') => void;
 }
 
 /** The top of a review: what the client wrote, whether it can be priced yet, and how many projects still fit. */
-export function MessageBand({ review, changes, activePointId, isReading, onSelectPoint, onRetryWithAi, onStartOver }: MessageBandProps) {
+export function MessageBand({ review, changes, activePointId, isReading, onSelectPoint, onRetryWithAi, onStartOver, onTurnTo }: MessageBandProps) {
   const state = verdict(review, changes);
   const { count, questions } = possibleProjects(review, changes);
   useSheets(count);
@@ -51,7 +52,7 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
               <p className="mt-3 text-xl text-mist sm:flex sm:min-h-12 sm:items-center sm:pr-68">{texts.detail}</p>
             </div>
             {/* Beside the small text, so the verdict keeps its full width. */}
-            <a href={state.verdict === 'ready' ? '#brief' : '#review'} className="button-main min-h-12 px-6 text-lg max-sm:mt-5 sm:absolute sm:right-0 sm:bottom-0">{texts.next}</a>
+            <a href={state.verdict === 'ready' ? '#brief' : '#review'} onClick={(event) => { if (state.verdict === 'ready') { event.preventDefault(); onTurnTo('brief'); } }} className="button-main min-h-12 px-6 text-lg max-sm:mt-5 sm:absolute sm:right-0 sm:bottom-0">{texts.next}</a>
           </div>
           <div className="relative mt-7 overflow-hidden rounded-3xl rounded-bl-md panel">
             {isReading && <span aria-hidden="true" className="scan" />}
