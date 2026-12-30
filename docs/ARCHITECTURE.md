@@ -72,7 +72,7 @@ All replies are JSON. Errors look like `{ "error": "a sentence for people" }`.
 | `DELETE /api/briefs/:id` | | `{ "deleted": true }` |
 | `GET /api/health` | | which parts are set up |
 
-Limits per visitor in 10 minutes: 60 reviews, 12 of them with the AI, and 20 new saved briefs. After 12 AI reviews the built-in rules take over.
+Limits per visitor in 10 minutes: 60 reviews, 12 of them with the AI, and 20 new saved briefs. After 12 AI reviews the built-in rules take over. When Postgres is configured, these limits are counted in the database using a hashed visitor ID (`HMAC-SHA256` of the IP) and expired rows are deleted as windows pass; if the database is unset or takes over 1 second, it falls back to memory.
 
 ## Where things are
 

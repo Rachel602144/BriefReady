@@ -8,7 +8,7 @@ interface RateLimitRow {
 }
 
 /** Minimal in-memory Postgres Pool double that tracks rate_limits rows and transaction calls. */
-function createFakePool(options?: { failOnQuery?: boolean }) {
+function createFakePool(options?: { failOnQuery?: boolean; hang?: boolean }) {
   const rows: RateLimitRow[] = [];
   const queries: string[] = [];
   let inTransaction = false;
@@ -16,6 +16,9 @@ function createFakePool(options?: { failOnQuery?: boolean }) {
 
   const runQuery = async (sql: string, params: unknown[] = []) => {
     queries.push(sql);
+    if (options?.hang) {
+      await new Promise(() => {});
+    }
     if (options?.failOnQuery && !sql.startsWith('ROLLBACK')) {
       throw new Error('connection lost');
     }
@@ -36,12 +39,12 @@ function createFakePool(options?: { failOnQuery?: boolean }) {
       expect(inTransaction).toBe(true);
       return { rows: [] };
     }
-    if (sql.startsWith('DELETE FROM rate_limits')) {
-      const [key, cutoff] = params as [string, Date];
+    if (sql.startsWith('DELETE FROM rate_limits WHERE created_at <=')) {
+      const [cutoff] = params as [Date];
       const cutoffMs = cutoff.getTime();
       for (let i = rows.length - 1; i >= 0; i -= 1) {
         const row = rows[i];
-        if (row && row.key === key && row.createdAt <= cutoffMs) rows.splice(i, 1);
+        if (row && row.createdAt <= cutoffMs) rows.splice(i, 1);
       }
       return { rows: [] };
     }
@@ -60,12 +63,17 @@ function createFakePool(options?: { failOnQuery?: boolean }) {
 
   const pool = {
     query: runQuery,
-    connect: async () => ({
-      query: runQuery,
-      release: () => {
-        released += 1;
-      },
-    }),
+    connect: async () => {
+      if (options?.hang) {
+        await new Promise(() => {});
+      }
+      return {
+        query: runQuery,
+        release: () => {
+          released += 1;
+        },
+      };
+    },
   } as unknown as Pool;
 
   return { pool, rows, queries, getReleased: () => released };
@@ -96,9 +104,13 @@ describe('rateLimit', () => {
     expect(await isAllowed('1.2.3.4', 'ai', 12, 600_000, start + 600_000)).toBe(true);
   });
 
-  it('counts AI reviews in Postgres across separate server instances', async () => {
+  it('counts AI reviews in Postgres with hashed IPs and prunes all expired rows', async () => {
+    process.env.DATABASE_URL = 'postgres://user:pass@localhost:5432/briefready';
     const db = createFakePool();
     const start = 2_000_000;
+
+    // Another visitor makes a request early, then never comes back.
+    expect(await isAllowed('1.1.1.1', 'ai', 12, 600_000, start - 5_000, db.pool)).toBe(true);
 
     // First 6 requests on "instance A"
     for (let i = 0; i < 6; i += 1) {
@@ -113,12 +125,16 @@ describe('rateLimit', () => {
       expect(await isAllowed('9.9.9.9', 'ai', 12, 600_000, start + i * 1_000, db.pool)).toBe(true);
     }
 
-    // 13th request is blocked because Postgres holds all 12 rows.
-    expect(await isAllowed('9.9.9.9', 'ai', 12, 600_000, start + 15_000, db.pool)).toBe(false);
-    expect(db.rows).toHaveLength(12);
-    expect(db.getReleased()).toBe(13);
+    // Raw IP addresses must never be stored in rate_limits.
+    expect(db.rows.every((row) => !row.key.includes('9.9.9.9') && !row.key.includes('1.1.1.1'))).toBe(true);
+    expect(db.rows.every((row) => /^ai:[a-f0-9]{64}$/.test(row.key))).toBe(true);
 
-    // Once the first request expires, a new request is allowed and the expired row is pruned.
+    // 13th request is blocked because Postgres holds all 12 rows for 9.9.9.9.
+    expect(await isAllowed('9.9.9.9', 'ai', 12, 600_000, start + 15_000, db.pool)).toBe(false);
+    expect(db.rows).toHaveLength(13);
+    expect(db.getReleased()).toBe(14);
+
+    // Once the window passes, expired rows for BOTH 1.1.1.1 and 9.9.9.9 are pruned.
     expect(await isAllowed('9.9.9.9', 'ai', 12, 600_000, start + 600_000, db.pool)).toBe(true);
     expect(db.rows).toHaveLength(12);
   });
@@ -129,6 +145,16 @@ describe('rateLimit', () => {
 
     expect(await isAllowed('7.7.7.7', 'ai', 1, 60_000, 5_000, db.pool)).toBe(true);
     expect(await isAllowed('7.7.7.7', 'ai', 1, 60_000, 5_100, db.pool)).toBe(false);
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  it('gives up and falls back to memory when the database hangs past timeoutMs', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const db = createFakePool({ hang: true });
+
+    expect(await isAllowed('8.8.8.8', 'ai', 1, 60_000, 5_000, db.pool, 20)).toBe(true);
+    expect(await isAllowed('8.8.8.8', 'ai', 1, 60_000, 5_100, db.pool, 20)).toBe(false);
     expect(warn).toHaveBeenCalledTimes(2);
     warn.mockRestore();
   });
