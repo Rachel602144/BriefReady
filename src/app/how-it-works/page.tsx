@@ -45,9 +45,10 @@ export default function HowItWorksPage() {
         <li>The text you paste is sent to Google’s Gemini. Google says free-tier text may be used to improve its products, so leave out names, phone numbers and private details.</li>
         <li>There are no accounts, ads or trackers. Your last review stays in your own browser.</li>
         <li>A brief is stored on our side only if you choose to save it. The link is long and random, and it works for anyone who has it. You can delete the brief at any time, and it is deleted after {DAYS_KEPT} days without changes.</li>
+        <li>To limit how many reviews one visitor can run, we keep a scrambled ID, never your IP address. IDs older than 10 minutes are deleted at the next review.</li>
         <li>Text inside a message is treated as data. If it tries to give the AI orders, it is crossed out and ignored.</li>
         <li>Our server logs say whether the AI answered. They never include what you pasted.</li>
-        <li>We used AI tools, including Claude, to help plan, write and test this project.</li>
+        <li>We used AI tools, mainly Claude and also Google Gemini, to help plan, write and test this project.</li>
       </ul>
       <Link href="/" className="button-main mt-12">Review a message</Link>
     </div>

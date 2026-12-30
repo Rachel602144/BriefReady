@@ -6,7 +6,7 @@ Last run: 29 December 2026. This page lists what failed as well as what passed.
 
 | Check | Result |
 |---|---|
-| Unit tests (Vitest) | 189 of 189 pass |
+| Unit tests (Vitest) | 194 of 194 pass |
 | Browser tests (Playwright), 16 flows on a laptop and a phone size | 32 of 32 pass |
 | 30 new messages through the **real Gemini** on the live site, first run | 28 read by the AI, 2 by the backup rules. 103 of 120 Confirmed labels right, 17 wrong, 0 with words the client did not write |
 | 30 planned test requests, built-in rules | 30 of 30 as expected, 0 invented Confirmed points |
@@ -47,6 +47,11 @@ Two problems only the real service could show:
 ## Saving on the live site
 
 Tested on 29 December 2026 with the hosted database. A brief saved in one browser opened in a second one with its answers, and a change made there was saved too. The first save took 11 seconds, because the server had slept and its old connection was dead. It now opens a new one after a pause, and a save after a quiet spell took about 2 seconds. Deleting is covered by the browser tests, not yet by a test on the live site.
+
+## The shared request limit and the printed brief
+
+- 40 requests at the same moment from one visitor, on a real PostgreSQL: exactly 12 got the AI. With a database that never answers, a review starts after 2 seconds instead of waiting 12.
+- The brief printed to PDF from a laptop and a phone size: 2 clean pages. The first version printed the checklist one letter per line over 12 pages, because a rule for text boxes also hit the tick boxes. We have not printed on paper, or from Firefox or Safari.
 
 ## The 30 planned requests
 

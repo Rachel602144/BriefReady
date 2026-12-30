@@ -17,7 +17,7 @@ Built for HackTheFuture, problem statement "BriefReady: Project Brief Review".
 - Contradictions such as "single page" and "5 pages" are shown together and become the first question.
 - Questions sorted as Critical, Important or Optional, with three likely answers each. Copy one or all of them.
 - A brief beside the questions that rewrites itself with every answer, and a deliverables checklist. Every line can be edited, added or removed. Open points say "To be confirmed".
-- Copy as text or Markdown, or download.
+- Copy as text or Markdown, download, or print just the brief and save it as a PDF.
 - A clear verdict, "Don't give a price yet", with a count of the different projects that still fit. It drops with each big answer: 81, 27, 9, 3, 1.
 - **"What would you charge?"** The home page lets you make the mistake first: price a 13-word message, then see the 81 projects it could mean.
 - **"One rule the AI can't break."** Anyone can play a lying AI and watch the false claim shatter, or not. It runs the same code as the real review.
@@ -83,7 +83,7 @@ After that: a Hindi interface, then other Indian languages.
 ## Privacy and security
 
 - Pasted text goes to Google's Gemini when AI reading is on. Google says free-tier text may be used to improve its products, and the page tells people to leave out private details.
-- Nothing from a message is stored on the server unless someone presses Save. For rate limiting, a hashed visitor ID (HMAC of the IP, never the raw IP) is kept in Postgres and deleted once the 10-minute window expires. Saved briefs use long random links, can be deleted at any time, and are removed after 90 days without changes.
+- Nothing from a message is stored on the server unless someone presses Save. For rate limiting, a hashed visitor ID (HMAC of the IP, never the raw IP) is kept in Postgres. IDs older than 10 minutes are deleted at the next review. Saved briefs use long random links, can be deleted at any time, and are removed after 90 days without changes.
 - Text inside a message is data, never an order. Attempts to steer the AI are crossed out, and nothing next to them can be Confirmed.
 - Keys stay on the server. Logs say whether the AI answered, never what was pasted.
 - No accounts, ads or trackers.
@@ -91,7 +91,7 @@ After that: a Hindi interface, then other Indian languages.
 ## AI, libraries and templates we used
 
 - **In the product:** Google Gemini, only to suggest points, questions and conflicts.
-- **To make the product:** Claude, by Anthropic, was used heavily. It helped plan the work and wrote a large part of the code, tests and documents, directed by the team.
+- **To make the product:** Claude, by Anthropic, was used heavily. It helped plan the work and wrote a large part of the code, tests and documents, directed by the team. Eldo used Google Gemini for the request limit in the database.
 - **Libraries:** Next.js, React, TypeScript, Tailwind CSS, Zod and node-postgres. For testing: Vitest, Playwright and axe-core.
 - **Fonts:** Unbounded and Hanken Grotesk, both under the SIL Open Font License.
 - **Templates:** none.
