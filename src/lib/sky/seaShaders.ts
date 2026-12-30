@@ -8,6 +8,15 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }`;
 
+/**
+ * How high the water stands on the screen, from -1 at the bottom to 1 at the top. The sea, and the sheets on both sides of it, all use this line.
+ */
+const WATERLINE = `
+uniform float uUnder;
+float waterline(float x) {
+  return (uUnder * 2.0 - 1.0) * 1.07 + sin(x * 2.3 + uTime * 1.1) * 0.026 + sin(x * 5.9 - uTime * 1.7) * 0.012 + sin(x * 13.0 + uTime * 2.6) * 0.004;
+}`;
+
 export const FULL_SCREEN = `#version 300 es
 void main() { gl_Position = vec4(vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0, 0.0, 1.0); }`;
 
@@ -16,11 +25,12 @@ export const SEA = `#version 300 es
 precision highp float;
 uniform vec2 uSize, uShift, uLens;
 uniform vec3 uCamera, uZenith, uMid, uHorizon, uSun, uDeep;
-uniform float uTime, uTravel, uLight, uScrim, uSunHeight;
+uniform float uTime, uTravel, uLight, uScrim, uSunHeight, uDepth;
 uniform sampler2D uMirror;
 uniform vec4 uRings[6];
 out vec4 colour;
 ${NOISE}
+${WATERLINE}
 vec3 sunDirection() { return normalize(vec3(0.0, uSunHeight, -1.0)); }
 
 vec3 skyAt(vec3 ray, bool hasClouds) {
@@ -51,12 +61,32 @@ float swell(vec2 p) {
   return height;
 }
 
+/** Under the surface: light falls in from above in slow rays, and the deeper you are the less of it is left. */
+vec3 below(vec2 screen, float down) {
+  float wide = uLens.x / uLens.y;
+  float left = exp(-down * 0.5 - uDepth * 0.95);
+  vec3 water = mix(vec3(0.004, 0.02, 0.055), vec3(0.03, 0.29, 0.42), left);
+  vec2 from = vec2((screen.x - 0.42) * wide, screen.y - 1.75 - uDepth * 0.5);
+  float slope = from.x / max(-from.y, 0.05);
+  float slow = uTime * 0.09;
+  float rays = noise(vec2(slope * 4.6 + slow, slow * 1.4)) * 0.62 + noise(vec2(slope * 12.0 - slow * 1.5, 5.0 + slow)) * 0.38;
+  water += vec3(0.07, 0.46, 0.55) * smoothstep(0.38, 0.88, rays) * exp(-length(from) * 0.44) * (2.0 - uDepth);
+  water += vec3(0.08, 0.4, 0.46) * exp(-length(from) * 1.25) * (1.4 - uDepth * 0.7);
+  // The surface seen from below: a bright net that moves, close to the line.
+  vec2 net = vec2(screen.x * wide * 2.4, down * 5.0) * (1.0 + 0.9 / (down * 4.0 + 0.5));
+  float knot = 1.0 - abs(noise(net + vec2(uTime * 0.5, -uTime * 0.3)) + noise(net * 1.7 - uTime * 0.36) - 1.0) * 1.9;
+  water += vec3(0.16, 0.6, 0.66) * pow(max(knot, 0.0), 4.0) * exp(-down * 5.5) * 0.6;
+  return water * (0.86 + 0.28 * noise(screen * vec2(wide, 1.0) * 1.7 + vec2(uTime * 0.05, -uTime * 0.035)));
+}
+
 void main() {
   vec2 place = gl_FragCoord.xy / uSize;
   vec2 screen = place * 2.0 - 1.0;
+  float above = uUnder > 0.0 ? screen.y - waterline(screen.x * uLens.x / uLens.y) : 9.0;
   vec3 ray = normalize(vec3((screen - uShift) * uLens, -1.0));
   vec3 result;
-  if (ray.y >= -0.0006) result = skyAt(ray, true);
+  if (above < 0.0) result = below(screen, -above) / uLight;
+  else if (ray.y >= -0.0006) result = skyAt(ray, true);
   else {
     float far = uCamera.y / -ray.y;
     vec2 spot = uCamera.xz + ray.xz * far;
@@ -86,6 +116,10 @@ void main() {
     float side = ray.x / max(-ray.z, 0.2);
     result = mix(result, uMid + uHorizon * (0.22 + 0.78 * exp(-side * side * 1.5)) * 0.8, smoothstep(16.0, 190.0, far) * 0.85);
   }
+  // Where the water meets the glass: a thin line of light, with a soft shadow around it.
+  float line = abs(above);
+  result *= 1.0 - 0.5 * exp(-line * 26.0);
+  result += vec3(0.5, 0.86, 0.95) * (exp(-line * 260.0) * 0.85 + exp(-line * 60.0) * 0.14);
   result *= mix(uScrim, 1.0, smoothstep(0.12, 0.66, place.x));
   result *= 1.0 - 0.32 * pow(length(screen * vec2(0.72, 0.8)), 2.6);
   result = 1.0 - exp(-result * 1.35 * uLight);
@@ -151,16 +185,25 @@ in vec2 vUv;
 in float vHeight, vFar, vShade;
 flat in float vLight, vSeed;
 uniform vec3 uHorizon, uMid, uSun;
-uniform float uLight, uIsPicture, uAgreed;
+uniform vec2 uLens, uSize;
+uniform float uLight, uIsPicture, uAgreed, uTime, uDepth;
 out vec4 colour;
 ${NOISE}
+${WATERLINE}
 float bar(float value, float low, float high, float soft) { return smoothstep(low - soft, low + soft, value) * (1.0 - smoothstep(high - soft, high + soft, value)); }
 float toLine(vec2 p, vec2 a, vec2 b) { vec2 way = b - a; return length(p - a - way * clamp(dot(p - a, way) / dot(way, way), 0.0, 1.0)); }
 void main() {
-  if (vHeight < 0.0 || vLight < 0.01) discard;
+  // Sheets that have sunk are drawn below the waterline only, and all others above it only.
+  bool isSunk = vSeed > 1.0;
+  float height = isSunk ? 1.0 : vHeight;
+  if (height < 0.0 || vLight < 0.01) discard;
+  if (uUnder > 0.0) {
+    vec2 screen = gl_FragCoord.xy / uSize * 2.0 - 1.0;
+    if ((screen.y < waterline(screen.x * uLens.x / uLens.y)) != isSunk) discard;
+  }
   // Smooth edges, worked out here. Asking the graphics card for smooth edges everywhere costs four times the memory.
   vec2 toEdge = min(vUv, 1.0 - vUv) / fwidth(vUv);
-  float cover = clamp(min(toEdge.x, toEdge.y), 0.0, 1.0) * clamp(vHeight / fwidth(vHeight), 0.0, 1.0) * smoothstep(0.0, 0.2, vLight);
+  float cover = clamp(min(toEdge.x, toEdge.y), 0.0, 1.0) * (isSunk ? 1.0 : clamp(vHeight / fwidth(vHeight), 0.0, 1.0)) * smoothstep(0.0, 0.2, vLight);
   vec3 paper = vec3(1.0, 0.94, 0.82) * vShade * (0.93 + 0.07 * noise(vUv * 60.0));
   vec2 soft = fwidth(vUv) + 0.0005;
   float softLine = soft.y / 0.082;
@@ -176,6 +219,13 @@ void main() {
     ink = max(ink, written * 0.55);
   }
   paper = mix(paper, vec3(0.13, 0.13, 0.2), ink * 0.8);
+  if (isSunk) {
+    // Paper in deep water: the colours go first, then the light, then the shape.
+    vec3 seen = paper * vec3(0.3, 0.62, 0.7) * (0.3 + vLight) * (1.0 - uDepth * 0.35);
+    seen = mix(seen, vec3(0.006, 0.05, 0.095) * (1.2 - uDepth * 0.7), 1.0 - exp(-vFar * 0.11));
+    colour = vec4(1.0 - exp(-seen * 1.35), cover * clamp(vLight * 2.2, 0.0, 1.0) * exp(-vFar * 0.03));
+    return;
+  }
   if (uAgreed > 0.01) {
     // The last sheet gets a seal, because now both sides mean the same project.
     vec2 at = (vUv - vec2(0.77, 0.15)) * vec2(1.0, 1.36) / uAgreed;
@@ -184,7 +234,7 @@ void main() {
     vec3 seal = mix(vec3(0.05, 0.55, 0.32), vec3(1.0), 1.0 - smoothstep(0.013 - edge, 0.013 + edge, tick));
     paper = mix(paper, seal, 1.0 - smoothstep(0.125 - edge, 0.125 + edge, length(at)));
   }
-  float low = smoothstep(0.0, 0.5, vHeight);
+  float low = smoothstep(0.0, 0.5, height);
   vec3 lit = paper * (0.2 + 1.35 * vLight) * (0.45 + 0.55 * low) + uSun * 0.1 * vLight + uHorizon * 0.1 * (1.0 - vLight);
   lit = mix(lit, uMid + uHorizon * 0.55, 1.0 - exp(-max(vFar - 6.0, 0.0) * 0.024));
   if (uIsPicture > 0.5) { colour = vec4(lit, 1.0) * cover; return; }
@@ -209,11 +259,17 @@ in vec2 vUv;
 in float vHeight, vFar;
 flat in float vLight, vSeed;
 uniform vec3 uSun;
-uniform float uLight;
+uniform vec2 uLens, uSize;
+uniform float uLight, uTime;
 out vec4 colour;
+${WATERLINE}
 void main() {
   float glow = exp(-dot(vUv, vUv) * 3.4) - 0.034;
-  if (glow <= 0.0) discard;
+  if (glow <= 0.0 || vSeed > 1.0) discard; // nothing glows in deep water
+  if (uUnder > 0.0) {
+    vec2 screen = gl_FragCoord.xy / uSize * 2.0 - 1.0;
+    if (screen.y < waterline(screen.x * uLens.x / uLens.y)) discard;
+  }
   colour = vec4(mix(vec3(1.0, 0.86, 0.62), uSun, 0.35) * glow * vLight * uLight * 0.42 * exp(-vFar * 0.045), 0.0);
 }`;
 

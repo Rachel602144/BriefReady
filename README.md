@@ -20,6 +20,7 @@ Built for HackTheFuture, problem statement "BriefReady: Project Brief Review".
 - Copy as text or Markdown, download, or print just the brief and save it as a PDF.
 - A clear verdict, "Don't give a price yet", with a count of the different projects that still fit. It drops with each big answer: 81, 27, 9, 3, 1.
 - **"What would you charge?"** The home page lets you make the mistake first: price a 13-word message, then see the 81 projects it could mean.
+- **"How it works" follows one message under the sea.** An AI's seven claims come out of it, and three are lies. You can guess which. Then the real check runs in your browser: a real quote is the line that holds a claim up, and a claim without one sinks. No result is written down in advance.
 - **"One rule the AI can't break."** Anyone can play a lying AI and watch the false claim shatter, or not. It runs the same code as the real review.
 - One question at a time, answered with a tap or the keys 1, 2 and 3, or all of them as a list.
 - The first page looks like any plain white page. Pick a price and it breaks into 81 pieces, one for each project the message could mean.
@@ -97,4 +98,3 @@ After that: a Hindi interface, then other Indian languages.
 - **Libraries:** Next.js, React, TypeScript, Tailwind CSS, Zod and node-postgres. For testing: Vitest, Playwright and axe-core.
 - **Fonts:** Unbounded and Hanken Grotesk, both under the SIL Open Font License.
 - **Templates:** none.
-- **Inspiration:** the plain start and the cinematic look were inspired by "The Last Boring Slide", an animated presentation by @flux. No code or pictures were taken from it.

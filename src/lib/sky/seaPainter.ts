@@ -13,6 +13,8 @@ export const NUMBERS_EACH = 8;
 
 export interface Scene {
   time: number; travel: number; light: number; scrim: number; agreed: number;
+  /** How much of the screen is under water, from the bottom up, and how deep the camera is. Both go from 0 to 1. */
+  under: number; depth: number;
   shift: [number, number]; lens: [number, number]; camera: Colour; palette: Palette;
   sheets: Float32Array; sheetCount: number; rings: Float32Array;
   stars: Float32Array; starCount: number; tones: Float32Array;
@@ -104,7 +106,7 @@ export class SeaPainter {
     gl.viewport(0, 0, mirror.width, mirror.height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    this.sheets(scene, true);
+    if (scene.under < 1) this.sheets(scene, true);
 
     // 2. Sky and water. Only this step is expensive, so only this step gets less sharp on a slow graphics card.
     gl.bindFramebuffer(gl.FRAMEBUFFER, water.frame);
@@ -121,7 +123,6 @@ export class SeaPainter {
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     this.use(programs.copy, scene, false);
-    gl.uniform2f(programs.copy.at('uSize'), canvas.width, canvas.height);
     this.picture(programs.copy.at('uPicture'), water);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.sheets(scene, false);
@@ -205,6 +206,8 @@ export class SeaPainter {
   private use(program: Program, scene: Scene, isMirrored: boolean) {
     const { gl } = this;
     gl.useProgram(program.id);
+    const { width, height } = isMirrored ? this.mirror : this.canvas;
+    gl.uniform2f(program.at('uSize'), width, height);
     gl.uniform2f(program.at('uShift'), ...scene.shift);
     gl.uniform2f(program.at('uLens'), ...scene.lens);
     gl.uniform3f(program.at('uCamera'), ...scene.camera);
@@ -213,6 +216,9 @@ export class SeaPainter {
     gl.uniform1f(program.at('uLight'), scene.light);
     gl.uniform1f(program.at('uScrim'), scene.scrim);
     gl.uniform1f(program.at('uAgreed'), scene.agreed);
+    // The mirrored picture is what the water reflects. It knows nothing of the camera going under.
+    gl.uniform1f(program.at('uUnder'), isMirrored ? 0 : scene.under);
+    gl.uniform1f(program.at('uDepth'), scene.depth);
     gl.uniform1f(program.at('uSunHeight'), scene.palette.sunHeight);
     gl.uniform1f(program.at('uMirrored'), isMirrored ? -1 : 1);
     gl.uniform1f(program.at('uIsPicture'), isMirrored ? 1 : 0);

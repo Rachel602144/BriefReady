@@ -91,12 +91,13 @@
 .sea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease; }
 :root[data-sea='on'] .sea { opacity: 1; }
 /* Nobody can see the plain sky once the sea is there, so the browser need not draw it. */
-:root[data-sea='on'] .sky-mood { visibility: hidden; transition: visibility 0s 1.2s; }
+:root[data-sea='on'] :is(.sky-mood, .sky-water) { visibility: hidden; transition: visibility 0s 1.2s; }
 .sky-calm { opacity: 1; background: linear-gradient(180deg, #04050f 0%, #070c22 45%, #0d1a47 100%); }
 .sky-danger { background: radial-gradient(60rem 38rem at 76% 34%, rgb(140 22 54 / 0.5), transparent 70%), linear-gradient(180deg, #0a0309, #210613 55%, #34081c); }
 .sky-warn { background: radial-gradient(60rem 38rem at 76% 34%, rgb(150 88 12 / 0.38), transparent 70%), linear-gradient(180deg, #08050f, #1b0f2c 55%, #2c1639); }
 .sky-safe { background: radial-gradient(60rem 38rem at 76% 34%, rgb(20 130 88 / 0.42), transparent 70%), linear-gradient(180deg, #030b0d, #05201f 55%, #0a372f); }
 :root[data-mood='danger'] .sky-danger, :root[data-mood='warn'] .sky-warn, :root[data-mood='safe'] .sky-safe { opacity: 1; }
+.sky-water { position: absolute; inset: 0; transform: translateY(100%); border-top: 2px solid rgb(150 235 245 / 0.8); background: radial-gradient(70rem 34rem at 68% -8%, rgb(70 205 225 / 0.42), transparent 70%), linear-gradient(180deg, #0b4a60, #07263c 45%, #040d1f); }
 
 /* Text drawn in stars. The letters stay in the page and only become see-through while the stars show them. */
 .star-text { display: inline-block; font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; }
@@ -160,6 +161,30 @@
 @keyframes stamp { from { transform: rotate(-10deg) scale(1.9); opacity: 0; } }
 .stamped { transform: rotate(-3deg); animation: stamp 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 :root[data-sky='on'] .stamped-late { animation-delay: 0.75s; animation-fill-mode: backwards; }
+
+/* How it works: the claims of the AI are slips of paper under water. A thread is the quote that holds a slip up. */
+.dive-table { perspective: 90rem; }
+.dive-lean { transform: rotateX(calc(var(--lean-y, 0) * -2.5deg)) rotateY(calc(var(--lean-x, 0) * 3deg)); transition: transform 0.5s ease-out; }
+.dive-message { box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.7), 0 0 90px -20px rgb(120 220 240 / 0.45); transition: transform 0.9s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.6s 0.2s; }
+.dive-message .mark { margin-inline: -0.15em; } .dive-message .mark:not(.mark-drawn) { color: inherit; }
+.dive-message-gone { transform: translateY(-14rem) rotate(-3deg); opacity: 0; visibility: hidden; transition: transform 0.9s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.6s 0.2s, visibility 0s 0.9s; }
+.scan-once { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, transparent 32%, rgb(18 140 180 / 0.4) 49%, rgb(255 255 255 / 0.95) 50%, transparent 51%); animation: scan-once 1.5s ease-in-out both; }
+@keyframes scan-once { from { transform: translateX(-55%); } to { transform: translateX(80%); } }
+.slip { position: absolute; top: 0; left: 0; width: var(--slip-w); height: var(--slip-h); text-align: left; transition: transform 1s cubic-bezier(0.2, 0.75, 0.2, 1), opacity 0.55s ease, visibility 0s 0.9s; transition-delay: calc(var(--i) * 45ms); }
+.slip[style*='visible'] { transition: transform 1s cubic-bezier(0.2, 0.75, 0.2, 1), opacity 0.55s ease; transition-delay: calc(var(--i) * 45ms); }
+.slip:disabled { cursor: default; }
+.slip-paper { position: relative; display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; padding: 0.25rem 0.75rem; border-radius: 0.3rem; background: linear-gradient(168deg, #fffaf0, #eadfc9); color: var(--color-ink); line-height: 1.2; box-shadow: 0 22px 36px -16px rgb(0 0 0 / 0.75), 0 0 46px -14px rgb(150 230 245 / 0.5); animation: bob 5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.3s); transition: background-color 0.3s, box-shadow 0.3s; }
+.slip:enabled:hover .slip-paper { box-shadow: 0 0 0 3px var(--color-amber), 0 22px 36px -16px rgb(0 0 0 / 0.75); }
+.slip-paper.slip-doubted { box-shadow: 0 0 0 3px var(--color-rose), 0 22px 36px -16px rgb(0 0 0 / 0.75); }
+.slip[data-state='blocked'] { z-index: 1; }
+.slip[data-state='blocked'] .slip-paper { background: linear-gradient(168deg, #ffe9ec, #eeb4be); }
+.slip[data-state='missing'] .slip-paper { border: 2px dashed rgb(201 210 240 / 0.75); background: rgb(6 22 46 / 0.72); color: #fff; box-shadow: none; }
+.slip-stamp { position: absolute; top: -0.7rem; right: -0.4rem; padding: 0.1rem 0.5rem; border: 3px solid var(--color-rose-deep); border-radius: 0.4rem; background: #fff; color: var(--color-rose-deep); font-family: var(--font-display); font-size: 0.8125rem; }
+@media (width < 40rem) { .slip-stamp { top: -0.8rem; right: -0.3rem; padding: 0 0.35rem; border-width: 2px; font-size: 0.6875rem; } }
+@keyframes bob { from { transform: translateY(-4px) rotate(-0.5deg); } to { transform: translateY(5px) rotate(0.6deg); } }
+.thread { stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset 0.35s, opacity 0.35s; }
+.thread[data-on='true'] { stroke-dashoffset: 0; opacity: 0.95; transition: stroke-dashoffset 0.75s calc(0.15s + var(--i) * 0.13s) ease-in-out, opacity 0.15s calc(0.15s + var(--i) * 0.13s); }
+.thread-confirmed { stroke: var(--color-sky); filter: drop-shadow(0 0 5px var(--color-sky)); } .thread-unclear { stroke: var(--color-amber); filter: drop-shadow(0 0 5px var(--color-amber)); }
 
 /* Printing shows only the brief: no sky, no header, no controls and no page scroll box. */
 @media print {

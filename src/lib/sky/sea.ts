@@ -7,7 +7,7 @@ import { type Colour, COLOUR_KEYS, MOST_SHEETS, NUMBERS_EACH, type Palette, RING
  */
 
 const PALETTES: Record<string, Palette> = {
-  calm: { zenith: [0.006, 0.008, 0.03], mid: [0.018, 0.034, 0.12], horizon: [0.1, 0.2, 0.52], sun: [0.5, 0.68, 1], deep: [0.004, 0.01, 0.035], sunHeight: 0.1 },
+  calm: { zenith: [0.006, 0.008, 0.03], mid: [0.018, 0.034, 0.12], horizon: [0.1, 0.2, 0.52], sun: [0.5, 0.68, 1], deep: [0.004, 0.01, 0.035], sunHeight: 0.05 },
   danger: { zenith: [0.014, 0.004, 0.014], mid: [0.07, 0.014, 0.036], horizon: [0.68, 0.14, 0.09], sun: [1, 0.42, 0.22], deep: [0.018, 0.004, 0.012], sunHeight: 0.03 },
   warn: { zenith: [0.01, 0.007, 0.026], mid: [0.07, 0.034, 0.1], horizon: [0.72, 0.34, 0.1], sun: [1, 0.68, 0.32], deep: [0.012, 0.007, 0.02], sunHeight: 0.045 },
   safe: { zenith: [0.006, 0.05, 0.07], mid: [0.03, 0.2, 0.2], horizon: [0.95, 0.62, 0.26], sun: [1, 0.84, 0.5], deep: [0.004, 0.045, 0.05], sunHeight: 0.056 },
@@ -16,7 +16,13 @@ const CAMERA_Z = 3;
 const LENS = 0.5;
 const PAPER_HEIGHT = 1.36;
 
-interface Sheet { x: number; y: number; z: number; size: number; turn: number; lean: number; light: number; seed: number; speed: number; isUp: boolean }
+/** Under water, these sheets drift down in the distance. They are never part of a count that is shown on the water. */
+const DRIFTING_FROM = 44;
+const DRIFTING_TO = 72;
+/** Added to a sheet's own number to tell the graphics card that it is under water. */
+const SUNK = 1;
+
+interface Sheet { x: number; y: number; z: number; size: number; turn: number; lean: number; light: number; seed: number; speed: number; isUp: boolean; isSunk: boolean }
 interface Ring { x: number; z: number; age: number }
 
 const mix = (from: number, to: number, share: number) => from + (to - from) * share;
@@ -30,7 +36,7 @@ class Sea {
   private stopListening: (() => void) | null = null;
   private readonly numbers = new Float32Array(MOST_SHEETS * NUMBERS_EACH);
   private readonly ringNumbers = new Float32Array(RINGS * 4);
-  private readonly sheets: Sheet[] = Array.from({ length: MOST_SHEETS }, (_, index) => ({ x: 0, y: -2, z: -9, size: 1, turn: 0, lean: 0, light: 0, seed: ((index * 0.61803) % 1) + 0.001, speed: 0, isUp: false }));
+  private readonly sheets: Sheet[] = Array.from({ length: MOST_SHEETS }, (_, index) => ({ x: 0, y: -2, z: -9, size: 1, turn: 0, lean: 0, light: 0, seed: ((index * 0.61803) % 1) + 0.001, speed: 0, isUp: false, isSunk: false }));
   private rings: Ring[] = [];
   private palette: Palette = { ...PALETTES.calm! };
   private count: number | null = null;
@@ -46,6 +52,12 @@ class Sea {
   private lookX = 0;
   private lookY = 2.9;
   private pointerX = 0;
+  private under = 0;
+  private underGoal = 0;
+  private isSurfacing = false;
+  private depth = 0;
+  private depthGoal = 0;
+  private looksUpFrom = 0;
 
   /** True once the graphics card is ready. Until then, and wherever it never is, the stars are drawn the simple way. */
   get isRunning() { return this.painter?.state === 'ready'; }
@@ -85,13 +97,25 @@ class Sea {
   }
 
   /** The height of the horizon on the screen, in pixels. */
-  get waterline() { return this.isRunning ? ((1 - this.horizon) / 2) * innerHeight : Infinity; }
+  get waterline() { return this.isRunning && this.under < 0.5 ? ((1 - this.horizon) / 2) * innerHeight : Infinity; }
 
   /** How many sheets stand on the water. Null means this page has no number to show, only the sea. */
   show(count: number | null) { this.count = count === null ? null : Math.min(count, MOST_SHEETS); }
 
   /** While the AI reads, the camera flies low over the water between the sheets. */
   fly(isOn: boolean) { this.isFlying = isOn; }
+
+  /**
+   * Takes the camera under water. `share` is how much of the screen the water covers, from the bottom up.
+   * `depth` is how far down it is, and only changes the light. Both go from 0 to 1.
+   */
+  dive(share: number, depth: number) {
+    this.underGoal = share;
+    this.depthGoal = depth;
+  }
+
+  /** How far down the page the camera starts to look up into the stars. On the first page that is the very top. */
+  lookUpFrom(scroll: number) { this.looksUpFrom = scroll; }
 
   /** Where the 81 sheets will stand on the screen, for the pieces of the broken page to land on. */
   landing(): { x: number; y: number; width: number; height: number }[] | null {
@@ -123,12 +147,13 @@ class Sea {
     if (painter.state === 'failed') { this.giveUp(); return; }
     if (!this.isShown) { this.isShown = true; document.documentElement.dataset.sea = 'on'; }
     this.move(Math.min(elapsed, 60) / 1000, now);
-    const shown = this.sheets.filter((sheet) => sheet.light > 0.01).sort((first, second) => first.z - second.z);
-    shown.forEach((sheet, index) => this.numbers.set([sheet.x, sheet.y, sheet.z, sheet.size, sheet.turn, sheet.lean, sheet.light, sheet.seed], index * NUMBERS_EACH));
+    const isBelow = this.under === 1;
+    const shown = this.sheets.filter((sheet) => sheet.light > 0.01 && (sheet.isSunk || !isBelow)).sort((first, second) => first.z - second.z);
+    shown.forEach((sheet, index) => this.numbers.set([sheet.x, sheet.y, sheet.z, sheet.size, sheet.turn, sheet.lean, sheet.light, sheet.seed + (sheet.isSunk ? SUNK : 0)], index * NUMBERS_EACH));
     this.ringNumbers.fill(0);
     this.rings.forEach((ring, index) => this.ringNumbers.set([ring.x, ring.z, ring.age, Math.exp(-ring.age * 1.1)], index * 4));
     painter.paint({
-      time: (now / 1000) % 3600, travel: this.travel, light: this.light, agreed: this.agreed,
+      time: (now / 1000) % 3600, travel: this.travel, light: this.light, agreed: this.agreed, under: this.under, depth: this.depth,
       // Text stands on the left on wide screens and everywhere on a phone, so the picture steps back there.
       scrim: innerWidth < innerHeight ? 0.6 : 0.42,
       shift: [this.side, this.horizon], lens: this.view().lens, camera: [this.lookX, this.lookY, CAMERA_Z], palette: this.palette,
@@ -165,7 +190,7 @@ class Sea {
     const reach = LENS * Math.max(wide, 0.62);
     const isSceneOnly = this.count === null && !this.isFlying;
     const level = isSceneOnly ? (isNarrow ? -0.78 : -0.66) : isNarrow ? -0.42 : this.count === 1 ? -0.31 : -0.24;
-    const up = Math.min(1, scrollY / (innerHeight * 0.8));
+    const up = Math.min(1, Math.max(0, scrollY - this.looksUpFrom) / (innerHeight * 0.8));
     // The brief is ready: the sun comes up again under the last question.
     if (up > 0.6 && this.count === 1 && moodNow() === 'safe') return { shift: [isNarrow ? 0 : -0.52, isNarrow ? -1.1 : -0.5], lens: [reach, reach / wide] };
     return { shift: [isNarrow || isSceneOnly ? 0 : 0.36, level - up * 1.08], lens: [reach, reach / wide] };
@@ -188,12 +213,20 @@ class Sea {
     this.pace = mix(this.pace, this.isFlying ? 9 : 0.16, ease(this.isFlying ? 1.8 : 2.6, seconds));
     this.travel = (this.travel + this.pace * seconds) % 4096;
 
+    // The water follows the page exactly while somebody scrolls. A jump, like coming up for air, takes a moment.
+    const gap = Math.abs(this.underGoal - this.under);
+    this.isSurfacing = gap > 0.3 || (this.isSurfacing && gap > 0.004);
+    this.under = this.isSurfacing ? mix(this.under, this.underGoal, ease(2.4, seconds)) : this.underGoal;
+    this.depth = mix(this.depth, this.depthGoal, ease(1.6, seconds));
+
     const count = now < this.landsAt ? 0 : (this.count ?? 0);
     const hasJustLanded = this.landsAt > 0 && now >= this.landsAt;
     if (hasJustLanded) this.landsAt = 0;
     this.agreed = mix(this.agreed, count === 1 && this.sheets[0]!.light > 0.7 ? 1 : 0, ease(5, seconds));
     this.sheets.forEach((sheet, index) => {
-      if (this.isFlying) this.streamPast(sheet, seconds);
+      if (this.under > 0 && index >= DRIFTING_FROM && index < DRIFTING_TO) this.drift(sheet, index, seconds);
+      else if (sheet.isSunk) Object.assign(sheet, { isSunk: false, isUp: false, light: 0 });
+      else if (this.isFlying) this.streamPast(sheet, seconds);
       else if (index < count) this.stand(sheet, index, count, hasJustLanded, now, seconds);
       else this.sink(sheet, seconds);
     });
@@ -226,6 +259,22 @@ class Sea {
     sheet.y -= sheet.speed * seconds;
     sheet.lean -= seconds * (0.35 + sheet.seed * 0.5);
     sheet.light = Math.max(0, sheet.light - seconds * 0.62);
+  }
+
+  /** Under water: the projects that did not fit, on their way down. Those that leave at the bottom come back at the top. */
+  private drift(sheet: Sheet, index: number, seconds: number) {
+    const z = -3.5 - ((index - DRIFTING_FROM) / (DRIFTING_TO - DRIFTING_FROM)) * 15;
+    const reach = (CAMERA_Z - z) * LENS * 1.25;
+    if (!sheet.isSunk) {
+      const [across, down] = [((sheet.seed * 17) % 1) * 2 - 1, ((sheet.seed * 11) % 1) * 2 - 1];
+      Object.assign(sheet, { isSunk: true, isUp: false, light: 0, size: 0.9, z, x: across * reach * Math.max(1, innerWidth / innerHeight), y: this.lookY + down * reach, turn: sheet.seed * 6 });
+    }
+    sheet.y -= (0.16 + sheet.seed * 0.2) * seconds;
+    sheet.x += Math.sin(sheet.y * 0.9 + sheet.seed * 20) * 0.12 * seconds;
+    sheet.turn += (0.1 + sheet.seed * 0.22) * seconds;
+    sheet.lean = Math.sin(sheet.y * 0.7 + sheet.seed * 9) * 0.8;
+    if (sheet.y < this.lookY - reach - 1.5) sheet.y = this.lookY + reach + 0.4;
+    sheet.light = mix(sheet.light, 0.75, ease(0.9, seconds));
   }
 
   /** Sheets stream past on both sides and start again at the horizon. */

@@ -27,7 +27,7 @@ export function SkyBackground() {
   }, []);
   return (
     <div aria-hidden="true" className="sky">
-      <div className="sky-mood sky-calm" /><div className="sky-mood sky-danger" /><div className="sky-mood sky-warn" /><div className="sky-mood sky-safe" />
+      <div className="sky-mood sky-calm" /><div className="sky-mood sky-danger" /><div className="sky-mood sky-warn" /><div className="sky-mood sky-safe" /><div className="sky-water" />
       <canvas ref={water} className="sea" />
       <canvas ref={canvas} className="absolute inset-0 size-full" />
     </div>
@@ -36,3 +36,10 @@ export function SkyBackground() {
 
 export type Mood = 'calm' | 'danger' | 'warn' | 'safe';
 export const setMood = (mood: Mood) => { document.documentElement.dataset.mood = mood; };
+/** Plain water for browsers that can't draw the sea. `share` is how much of the screen it covers, from the bottom up. */
+export function setWater(share: number, isSlow = false) {
+  const water = document.querySelector<HTMLElement>('.sky-water');
+  if (!water) return;
+  water.style.transition = isSlow ? 'transform 1.2s ease-in-out' : 'none';
+  water.style.transform = `translateY(${((1 - share) * 100).toFixed(2)}%)`;
+}

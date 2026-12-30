@@ -3,13 +3,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMood } from '@/lib/sky/useMood';
 import { findInstructionAttempts } from '@/lib/review/instructionGuard';
+import { MESSAGE } from '@/lib/review/example';
 import { checkAll } from '@/lib/review/reviewRequest';
 import { topicText } from '@/lib/review/topics';
 import type { TopicId } from '@/lib/review/types';
 import { StarText } from './StarText';
 import { Words } from './Words';
 
-const MESSAGE = 'I need a modern website for my bakery. 5 pages. Need it quickly. We don’t want online orders. Budget is 2 lakh.';
 
 interface Claim { topic: TopicId; label: string; quote: string }
 const KINDS: { topic: TopicId; name: string }[] = [

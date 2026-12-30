@@ -37,7 +37,7 @@ Everything after the readers is plain code with no randomness: the same input al
 
 If rule 1, 2 or 3 fails, or a quote is about something else, the point is blocked. If another one fails, it is Unclear, with the reason. A name that the quote does not back is replaced, never trusted.
 
-The panel "One rule the AI can't break." (`FoolTheCheck.tsx`) runs this same function in the browser.
+The panel "One rule the AI can't break." (`FoolTheCheck.tsx`) runs this same function in the browser. So does the story on "How it works" (`MessageDive.tsx`). Its seven claims are written by us in `src/lib/review/example.ts`, with three lies among them, and everything that happens to them comes from the real check.
 
 **What this cannot do:** it proves that the client wrote the words. It cannot fully prove that the AI gave them the right label.
 
@@ -102,7 +102,7 @@ The sea shows the same number as the page: one sheet of paper for every project 
 
 | File | Job |
 |---|---|
-| `sea.ts` | what the picture means: how many sheets, where they stand, when they sink, where the camera and the sun are |
+| `sea.ts` | what the picture means: how many sheets, where they stand, when they sink, where the camera and the sun are, and how much of the screen is under water |
 | `seaPainter.ts` | drawing it with WebGL 2 in three steps: the reflection, the water and sky, then sheets and stars in full sharpness |
 | `seaShaders.ts` | the programs that run on the graphics card. Water, light, paper and stars are all calculated, there are no image files |
 | `breakPage.ts` | the plain first page, and how it breaks into 81 pieces that land on the 81 sheets |
