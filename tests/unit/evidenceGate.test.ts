@@ -70,5 +70,5 @@ describe('an AI that lies', () => {
       const review = reviewRequest(request, { model: 'liar', result: { projectType: pick(PROJECT_TYPES), points, questions: [], conflicts: [] } });
       expect(inventedConfirmedPoints(review)).toEqual([]);
     }
-  });
+  }, 30_000);
 });

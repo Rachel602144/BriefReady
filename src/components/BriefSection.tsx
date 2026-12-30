@@ -55,15 +55,16 @@ export function BriefSection({ review, changes, onChange }: BriefSectionProps) {
 
   return (
     <section id="brief" aria-labelledby="brief-title" className="flex flex-col lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 print:hidden">
         <h2 id="brief-title" className="text-xl sm:text-2xl">3. The brief writes itself</h2>
         <p className="shrink-0 pt-1 font-semibold max-lg:hidden">{critical > 0 ? `${critical} critical open` : important > 0 ? `${important} important open` : 'Ready to price'}</p>
       </div>
-      <p className="mt-2">Click any line to change it. Open points say “To be confirmed”.</p>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <p className="mt-2 print:hidden">Click any line to change it. Open points say “To be confirmed”.</p>
+      <div className="mt-3 flex flex-wrap gap-2 print:hidden">
         <CopyButton look="main" text={briefAsText(brief, open)}>Copy the brief</CopyButton>
         <CopyButton text={briefAsMarkdown(brief, open)}>Copy as Markdown</CopyButton>
         <button type="button" className="button-plain" onClick={() => download(brief, briefAsMarkdown(brief, open))}>Download</button>
+        <button type="button" className="button-plain" onClick={() => window.print()}>Print or save as PDF</button>
       </div>
 
       <div ref={sheet} tabIndex={0} role="region" aria-label="The brief" className="sheet relative mt-4 px-4 py-5 sm:px-6 lg:min-h-0 lg:overflow-y-auto">
@@ -78,20 +79,20 @@ export function BriefSection({ review, changes, onChange }: BriefSectionProps) {
             <ul className="mt-1">
               {section.lines.map((line) => (
                 <li key={line.id} data-line={line.id} data-source={line.source} className="relative grid gap-x-3 border-b border-line py-1.5 sm:grid-cols-[minmax(0,8.5rem)_minmax(0,1fr)_auto]">
-                  {line.source === 'answer' && <span key={line.value} aria-hidden="true" className="line-changed" />}
+                  {line.source === 'answer' && <span key={line.value} aria-hidden="true" className="line-changed print:hidden" />}
                   <p className="relative pt-1.5 font-semibold [overflow-wrap:anywhere]">{line.label || 'Extra line'}</p>
                   <div className="relative">
                     <GrowingTextBox label={`${line.label || 'Extra line'}, ${section.heading}`} value={line.value} autoFocus={line.source === 'added' && line.value === ''} onChange={(value) => editLine(line.id, line.source, value)} />
                     <p className={`px-2 text-[0.9375rem] ${SOURCE_NAMES[line.source].look}`}>{SOURCE_NAMES[line.source].name}</p>
                   </div>
-                  <p className="relative flex gap-3 sm:pt-1">
+                  <p className="relative flex gap-3 sm:pt-1 print:hidden">
                     {line.source === 'edited' && <button type="button" className="button-text" onClick={() => undoEdit(line.id)} aria-label={`Undo the edit of ${line.label}`}>Undo edit</button>}
                     <button type="button" className="button-text" onClick={() => removeLine(line.id, line.source)} aria-label={`Remove ${line.label || 'this extra line'}`}>Remove</button>
                   </p>
                 </li>
               ))}
             </ul>
-            <button type="button" className="button-text mt-1" onClick={() => addLine(section.id)} aria-label={`Add a line to ${section.heading}`}>Add a line</button>
+            <button type="button" className="button-text mt-1 print:hidden" onClick={() => addLine(section.id)} aria-label={`Add a line to ${section.heading}`}>Add a line</button>
           </div>
         ))}
 
@@ -111,7 +112,7 @@ export function BriefSection({ review, changes, onChange }: BriefSectionProps) {
           </fieldset>
         )}
         {changes.removedLines.length > 0 && (
-          <button type="button" className="button-text mt-4" onClick={() => onChange((current) => ({ ...current, removedLines: [] }))}>
+          <button type="button" className="button-text mt-4 print:hidden" onClick={() => onChange((current) => ({ ...current, removedLines: [] }))}>
             Bring back {changes.removedLines.length} removed {changes.removedLines.length === 1 ? 'line' : 'lines'}
           </button>
         )}

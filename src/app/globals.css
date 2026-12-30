@@ -108,3 +108,21 @@
 @keyframes stamp { from { transform: rotate(-10deg) scale(1.9); opacity: 0; } }
 .stamped { transform: rotate(-3deg); animation: stamp 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
 :root[data-sky='on'] .stamped-late { animation-delay: 0.75s; animation-fill-mode: backwards; }
+
+/* Printing shows only the brief: no sky, no header, no controls and no page scroll box. */
+@media print {
+  @page { margin: 1.5cm; }
+  html, body { background: #fff !important; color: var(--color-ink); }
+  .sky, header, footer { display: none !important; }
+  main *:not(:has(#brief)):not(#brief):not(#brief *) { display: none !important; }
+  main *:has(#brief) { display: block !important; max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; grid-template-columns: none !important; }
+  #brief { position: static !important; max-height: none !important; }
+  #brief .sheet { margin: 0 !important; padding: 0 !important; overflow: visible !important; max-height: none !important; min-height: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+  #brief .sheet input:not([type='checkbox']) { width: 100% !important; margin: 0 !important; padding-left: 0 !important; border-color: transparent !important; background: transparent !important; }
+  #brief .sheet textarea { border-color: transparent !important; background: transparent !important; }
+  @supports (field-sizing: content) {
+    #brief .sheet textarea { height: auto !important; field-sizing: content; }
+  }
+  #brief li, #brief fieldset { break-inside: avoid; }
+  #brief h3 { break-after: avoid; }
+}
