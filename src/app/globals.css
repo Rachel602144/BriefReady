@@ -26,7 +26,8 @@
 }
 
 @layer base {
-  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+  html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; scrollbar-color: #56639f #0a0f26; }
+  html[data-plain='on'] { scrollbar-color: auto; }
   body { background: #050817; color: #f3f6ff; font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.5; }
   h1, h2, .font-display { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; }
   button, summary { cursor: pointer; }
@@ -44,13 +45,13 @@
   .headline { font-size: clamp(2rem, 1.1rem + 3.75vw, 4.75rem); line-height: 1.08; }
 
   /* Dark glass with a light behind it. */
-  .panel { --tone: rgb(150 175 255); border-radius: 1.5rem; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); background: rgb(9 13 36 / 0.86); color: #f3f6ff; box-shadow: 0 0 80px -28px var(--tone); }
+  .panel { --tone: rgb(150 175 255); scrollbar-color: rgb(201 210 240 / 0.45) transparent; border-radius: 1.5rem; border: 1px solid color-mix(in srgb, var(--tone) 38%, transparent); background: rgb(9 13 36 / 0.86); color: #f3f6ff; box-shadow: 0 0 80px -28px var(--tone); }
   /* The top stays clear, because the number there is drawn in stars, which are behind the page. */
   .panel-open { background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 12%, transparent), color-mix(in srgb, var(--tone) 6%, transparent) 7.5rem, rgb(7 10 29 / 0.9) 10.5rem); }
   .panel-sky { --tone: var(--color-sky); } .panel-amber { --tone: var(--color-amber); } .panel-rose { --tone: var(--color-rose); }
   .panel .button-text { color: var(--color-mist); } .panel .button-text:hover { color: #fff; }
   /* Everything meant for longer reading sits on a light sheet. */
-  .sheet { background: #fff; color: var(--color-ink); border-radius: 1rem; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 0 70px -12px var(--mood-glow); transition: box-shadow 1.2s; }
+  .sheet { scrollbar-color: #aab6dc transparent; background: #fff; color: var(--color-ink); border-radius: 1rem; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 0 70px -12px var(--mood-glow); transition: box-shadow 1.2s; }
   .choice { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 3.5rem; padding: 0.75rem 1.25rem; border-radius: 0.875rem; border: 1px solid rgb(201 210 240 / 0.45); background: rgb(13 18 48 / 0.9); color: #fff; font-size: 1.1875rem; font-weight: 600; text-align: left; transition: background-color 0.15s, border-color 0.15s, transform 0.15s; }
   .choice:hover:not(:disabled) { background: var(--color-amber); border-color: var(--color-amber); color: var(--color-navy); transform: translateX(0.375rem); }
   .choice-taken, .choice-taken:hover:not(:disabled) { background: #6fe8a0; border-color: #6fe8a0; color: #06281a; transform: none; }

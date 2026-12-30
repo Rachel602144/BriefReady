@@ -97,3 +97,4 @@ After that: a Hindi interface, then other Indian languages.
 - **Libraries:** Next.js, React, TypeScript, Tailwind CSS, Zod and node-postgres. For testing: Vitest, Playwright and axe-core.
 - **Fonts:** Unbounded and Hanken Grotesk, both under the SIL Open Font License.
 - **Templates:** none.
+- **Inspiration:** the plain start and the cinematic look were inspired by "The Last Boring Slide", an animated presentation by @flux. No code or pictures were taken from it.
