@@ -7,6 +7,7 @@ import type { BriefChanges } from '@/lib/brief/changes';
 import type { Review, ReviewEngine } from '@/lib/review/types';
 import { MessageWithMarks } from './MessageWithMarks';
 import { sky } from '@/lib/sky/engine';
+import { useSheets } from '@/lib/sky/useSheets';
 import { setMood } from './SkyBackground';
 import { StarText } from './StarText';
 import { Words } from './Words';
@@ -27,6 +28,7 @@ interface MessageBandProps {
 export function MessageBand({ review, changes, activePointId, isReading, onSelectPoint, onRetryWithAi, onStartOver }: MessageBandProps) {
   const state = verdict(review, changes);
   const { count, questions } = possibleProjects(review, changes);
+  useSheets(count);
   const texts = {
     wait: { title: ['Don’t give', 'a price yet'], detail: `${plural(state.critical, 'critical answer is', 'critical answers are')} still missing.` },
     almost: { title: ['Nearly ready', 'to price'], detail: `Nothing critical is open. ${plural(state.important, 'important answer', 'important answers')} would make it safer.` },
@@ -41,7 +43,7 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
 
   return (
     <section aria-labelledby="verdict">
-      <div className="wide grid content-center items-center gap-x-12 gap-y-6 pt-6 pb-10 sm:pt-10 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="wide grid content-center items-center gap-x-12 gap-y-6 pt-6 pb-10 sm:pt-10 lg:content-start lg:pt-[9dvh] lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div>
           <div role="status">
             <h1 id="verdict" tabIndex={-1} key={state.verdict} className="headline outline-none"><Words accent={texts.title[1]} tone={state.verdict === 'ready' ? 'leaf' : 'amber'}>{texts.title[0]!}</Words></h1>
@@ -57,39 +59,38 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
               <li><span className="mark mark-unclear">Unclear</span></li>
               {review.instructionAttempts.length > 0 && <li><span className="mark mark-order">Ignored</span></li>}
             </ul>
+            <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-2 border-t border-white/15 px-5 py-3 text-[0.9375rem] text-mist sm:px-7">
+              <div className="max-w-2xl">
+                <ReadBy engine={review.engine} isReading={isReading} onRetryWithAi={onRetryWithAi} />
+                {review.blocked.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="py-1 font-semibold text-white">See what was blocked</summary>
+                    <ul className="mt-2 space-y-3">
+                      {review.blocked.map((blocked, position) => (
+                        <li key={position}>
+                          <span className="font-semibold text-white">{blocked.label}</span>
+                          {blocked.claimedQuote && <> with the quote “{blocked.claimedQuote}”</>}
+                          <span className="block">{blocked.reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </div>
+              <p className="flex flex-wrap gap-x-6 gap-y-1 font-semibold text-white">
+                <Link href="/how-it-works#try" className="py-1 underline underline-offset-4">Try to fool the check</Link>
+                <button type="button" onClick={onStartOver} className="py-1 underline underline-offset-4">Review another message</button>
+              </p>
+            </div>
           </div>
         </div>
 
-        <div>
+        <div className="lg:self-start lg:pt-[2dvh]">
           <p className="leading-none"><StarText tone={state.verdict === 'ready' ? 'leaf' : 'amber'} className="text-[7rem] sm:text-[9rem] lg:text-[13rem] xl:text-[17rem]">{String(count)}</StarText></p>
-          <p className="mt-3 max-w-80 text-xl leading-snug">
+          <p className="on-sea mt-2 max-w-104 text-lg leading-snug [text-shadow:0_1px_12px_#000]">
             {count === 1
               ? 'project is left, now that the biggest questions are answered.'
               : `different projects still fit. ${questions === 1 ? 'One big question is' : `The ${questions} biggest questions are`} open, with 3 likely answers each.`}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3 text-[0.9375rem] text-mist lg:col-span-2">
-          <div className="max-w-2xl">
-            <ReadBy engine={review.engine} isReading={isReading} onRetryWithAi={onRetryWithAi} />
-            {review.blocked.length > 0 && (
-              <details className="mt-1">
-                <summary className="py-1 font-semibold text-white">See what was blocked</summary>
-                <ul className="mt-2 space-y-3">
-                  {review.blocked.map((blocked, position) => (
-                    <li key={position}>
-                      <span className="font-semibold text-white">{blocked.label}</span>
-                      {blocked.claimedQuote && <> with the quote “{blocked.claimedQuote}”</>}
-                      <span className="block">{blocked.reason}</span>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </div>
-          <p className="flex flex-wrap gap-x-6 gap-y-1 font-semibold text-white">
-            <Link href="/how-it-works#try" className="py-1 underline underline-offset-4">Try to fool the check</Link>
-            <button type="button" onClick={onStartOver} className="py-1 underline underline-offset-4">Review another message</button>
           </p>
         </div>
       </div>

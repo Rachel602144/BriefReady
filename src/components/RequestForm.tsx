@@ -2,6 +2,7 @@
 
 import { type FormEvent, type KeyboardEvent, useEffect, useId } from 'react';
 import { sky } from '@/lib/sky/engine';
+import { sea } from '@/lib/sky/sea';
 import { MAX_REQUEST_LENGTH } from '@/lib/review/limits';
 import { FoolTheCheck } from './FoolTheCheck';
 import { HeroGame } from './HeroGame';
@@ -26,7 +27,8 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
     window.scrollTo({ top: 0 });
     sky.rush(1);
     sky.cruise(true);
-    return () => sky.cruise(false);
+    sea.fly(true);
+    return () => { sky.cruise(false); sea.fly(false); };
   }, [isReading]);
 
   // A problem is explained next to the message, so the page goes back there.

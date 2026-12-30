@@ -7,6 +7,7 @@ import { reviewRequest } from '@/lib/review/reviewRequest';
 import { breakPage, isPlain } from '@/lib/sky/breakPage';
 import { sky } from '@/lib/sky/engine';
 import { useMood } from '@/lib/sky/useMood';
+import { useSheets } from '@/lib/sky/useSheets';
 import { PlainQuotation } from './PlainQuotation';
 import { SAMPLE_REQUESTS } from './samples';
 import { StarText } from './StarText';
@@ -31,6 +32,7 @@ export function HeroGame() {
   const { count } = possibleProjects(review, { ...NO_CHANGES, answers });
   const next = QUESTIONS.find((question) => !answers[question.id]);
 
+  useSheets(count);
   useMood(section, !price ? 'calm' : count > 9 ? 'danger' : count > 1 ? 'warn' : 'safe');
 
   // The pressed button disappears with its question, so the focus moves on to the next one.
@@ -107,7 +109,7 @@ export function HeroGame() {
                 </div>
               </div>
             ) : (
-              <ul className="mt-7 space-y-2 text-xl">
+              <ul className="on-sea mt-7 space-y-2 text-xl">
                 {QUESTIONS.map((question) => (
                   <li key={question.id}><span className="text-mist">{review.points.find((point) => point.id === question.pointId)?.label}: </span><strong>{answers[question.id]}</strong></li>
                 ))}
@@ -115,20 +117,20 @@ export function HeroGame() {
             )}
           </>
         )}
-        <p className="mt-7 flex flex-wrap items-center gap-x-7 gap-y-3 text-lg">
+        <p className={`mt-7 flex flex-wrap items-center gap-x-7 gap-y-3 text-lg ${price === null ? '' : 'on-sea'}`}>
           <a href="#paste" className={price !== null && !next ? 'button-main px-6' : 'link-light'}>{price !== null && !next ? 'Try it on your own message' : 'Or paste your own message'}</a>
           {price !== null && <button type="button" className="link-light" onClick={() => { setPrice(null); setAnswers({}); }}>Start again</button>}
         </p>
         </div>
       </div>
 
-      <div className="max-lg:-order-1 max-lg:hidden max-lg:data-[on=true]:block" data-on={price !== null}>
+      <div className="max-lg:-order-1 max-lg:hidden max-lg:data-[on=true]:block lg:self-start lg:pt-[5dvh]" data-on={price !== null}>
         {price === null
           ? <><PlainQuotation /><span aria-hidden="true" className="plain-hidden" data-star-goal><StarText tone="amber" behaviour="restless" className="text-[26rem]">?</StarText></span></>
           : (
             <div role="status">
               <span className="inline-block" data-star-goal><StarText tone={count === 1 ? 'leaf' : 'amber'} testId="hero-count" className="text-[7rem] sm:text-[11rem] lg:text-[16rem] xl:text-[19rem]">{String(count)}</StarText></span>
-              <p className="mt-3 text-xl sm:text-2xl">{count === 1 ? 'project left. Now a price means something.' : count === 81 ? 'different projects fit those 13 words' : 'different projects still fit'}</p>
+              <p className="mt-1 text-xl [text-shadow:0_1px_12px_#000] sm:text-2xl">{count === 1 ? 'project left. Now a price means something.' : count === 81 ? 'different projects fit those 13 words' : 'different projects still fit'}</p>
             </div>
           )}
       </div>

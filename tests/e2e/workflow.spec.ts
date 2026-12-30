@@ -103,6 +103,23 @@ test('the plain first page breaks into 81 pieces, and everything underneath stil
   await expect(html).not.toHaveAttribute('data-plain', 'on');
 });
 
+test('the 3D sea starts where a graphics card allows it, and the page above it stays the same', async ({ page }) => {
+  // Test machines have no graphics card, so the site would skip the sea. Here it may be drawn slowly.
+  await page.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext as (kind: string, options?: object) => RenderingContext | null;
+    HTMLCanvasElement.prototype.getContext = function getContext(this: HTMLCanvasElement, kind: string, options?: object) {
+      return original.call(this, kind, options && { ...options, failIfMajorPerformanceCaveat: false });
+    } as typeof HTMLCanvasElement.prototype.getContext;
+  });
+  await page.setViewportSize({ width: 480, height: 640 });
+  await page.goto('/');
+  await expect(page.locator('.sea')).toHaveCSS('opacity', '1');
+  await page.getByRole('button', { name: '₹10,000' }).click();
+  await expect(page.getByTestId('hero-count')).toHaveText('81');
+  await page.getByRole('button', { name: 'Within 1 week' }).click();
+  await expect(page.getByTestId('hero-count')).toHaveText('27');
+});
+
 test('the plain first page breaks by itself for people who only look', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-plain', 'on');

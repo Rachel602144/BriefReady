@@ -4,6 +4,8 @@
  * Plain canvas, no library. The page works the same without it: it only draws what the text already says.
  */
 
+import { sea } from './sea';
+
 export type Tone = 'white' | 'amber' | 'sky' | 'rose' | 'leaf';
 /** solid: settles. restless: never quite settles, for vague words. shatter: forms, then breaks. */
 export type Behaviour = 'solid' | 'restless' | 'shatter';
@@ -58,6 +60,7 @@ class Sky {
   private speed = 0;
   private isCruising = false;
   private lastScroll = 0;
+  private waterline = Infinity;
   private stopListening: (() => void) | null = null;
   isRunning = false;
 
@@ -232,6 +235,7 @@ class Sky {
     this.speed = Math.max(this.isCruising ? CRUISE_SPEED : 0, this.speed * 0.962 ** pace);
     const scrolled = Math.abs(scrollY - this.lastScroll);
     this.lastScroll = scrollY;
+    this.waterline = sea.waterline;
     if (scrolled < this.height) this.speed = Math.max(this.speed, Math.min(0.22, scrolled / 260));
 
     const boxes = new Map<Shape, DOMRect>();
@@ -310,6 +314,7 @@ class Sky {
     let size = Math.min(5.5, 0.75 + star.size * 0.42 / Math.sqrt(star.distance));
     // Free stars stay faint, because people read text on top of them.
     let strength = ((0.12 + star.depth * 0.34 + near * near * 0.24) * twinkle + star.glow * 0.5) * star.fade;
+    if (star.y > this.waterline) strength *= 0.3; // stars belong in the sky, not on the water
     if (star.shape) {
       const isEdge = star.shape.points[star.point]?.isEdge;
       size = Math.min(9, Math.max(3, star.shape.gap * (isEdge ? 1.05 : 1.2))) * (0.85 + star.depth * 0.35);

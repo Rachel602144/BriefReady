@@ -1,8 +1,10 @@
 import { sky } from './engine';
+import { sea } from './sea';
 
 /**
  * The first screen starts as an ordinary white page, the way every project starts.
- * Then it breaks into 81 pieces, one for each project the message could mean, and the pieces become the number.
+ * Then it breaks into 81 pieces, one for each project the message could mean. Each piece becomes a sheet on the sea,
+ * or a part of the number where the sea cannot be drawn.
  * The buttons and the text underneath are the real ones all along. Only the look changes.
  */
 
@@ -64,22 +66,30 @@ export function breakPage(from?: { x: number; y: number }) {
     const isGoalShown = goal && goal.width > 0 && goal.top < height;
     const target = isGoalShown ? goal : new DOMRect(width * 0.3, height * 0.3, width * 0.4, height * 0.2);
     const farthest = Math.hypot(width, height);
-    for (const piece of pieces) {
+    const landing = scrollY < 40 ? sea.landing() : null;
+    if (landing) sea.landAfter(FLIGHT_MS * 0.97 + WAVE_MS * 0.5);
+    pieces.forEach((piece, index) => {
       const outX = piece.x - width / 2;
       const outY = piece.y - height / 2;
-      const toX = target.left + target.width * between(0.12, 0.88) - piece.x;
-      const toY = target.top + target.height * between(0.15, 0.85) - piece.y;
+      // The far pieces take the far places, so the sheets do not cross each other on the way.
+      const place = landing?.[landing.length - 1 - index];
+      const toX = (place ? place.x : target.left + target.width * between(0.12, 0.88)) - piece.x;
+      const toY = (place ? place.y : target.top + target.height * between(0.15, 0.85)) - piece.y;
+      const size = place ? `${(place.width / (width / SIDE)).toFixed(3)},${(place.height / (height / SIDE)).toFixed(3)}` : '0.03,0.03';
       const turn = `${between(-1, 1).toFixed(2)},${between(-1, 1).toFixed(2)},${between(-0.4, 0.4).toFixed(2)}`;
       piece.element.animate([
         { transform: 'translate3d(0,0,0) rotate3d(0,0,1,0deg) scale(1)', opacity: 1, easing: 'cubic-bezier(0.2,0.9,0.3,1)' },
         { offset: 0.2, transform: `translate3d(${outX * 0.07}px,${outY * 0.07}px,0) rotate3d(${turn},${between(-9, 9)}deg) scale(0.97)`, opacity: 1, easing: 'ease-in-out' },
         { offset: 0.34, transform: `translate3d(${outX * 0.1}px,${outY * 0.1}px,20px) rotate3d(${turn},${between(-14, 14)}deg) scale(0.95)`, opacity: 1, easing: 'cubic-bezier(0.4,0,0.6,1)' },
         { offset: 0.64, transform: `translate3d(${outX * 0.42 + toX * 0.2}px,${outY * 0.42 + toY * 0.2}px,${between(20, 260)}px) rotate3d(${turn},${between(90, 200)}deg) scale(0.62)`, opacity: 1, easing: 'cubic-bezier(0.6,0,0.8,0.6)' },
-        { transform: `translate3d(${toX}px,${toY}px,0) rotate3d(${turn},${between(280, 420)}deg) scale(0.03)`, opacity: 0.9 },
+        { transform: `translate3d(${toX}px,${toY}px,0) rotate3d(${turn},360deg) scale(${size})`, opacity: place ? 1 : 0.9 },
       ], { duration: FLIGHT_MS, delay: (Math.hypot(piece.x - start.x, piece.y - start.y) / farthest) * WAVE_MS, fill: 'both' });
-    }
+    });
     setTimeout(() => sky.rush(1), FLIGHT_MS * 0.42);
-    setTimeout(() => { overlay.remove(); if (isGoalShown) sky.burst(target, 'amber', 0.12); }, FLIGHT_MS + WAVE_MS);
+    setTimeout(() => {
+      if (landing) overlay.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 }).onfinish = () => overlay.remove(); else overlay.remove();
+      if (isGoalShown && !landing) sky.burst(target, 'amber', 0.12);
+    }, FLIGHT_MS + WAVE_MS);
     setTimeout(() => { delete root.dataset.breaking; }, SETTLED_MS);
   });
 }
