@@ -78,7 +78,7 @@ Results, including what went wrong, are in [docs/TESTING.md](docs/TESTING.md). H
 
 ## Next: the three improvements for Round 3
 
-1. **The live wall: every possible project, written out.** Today BriefReady only counts the projects that still fit a message. You can't open one. The wall works each of them out for the client's own message: what gets built, what is left out, and which open question separates it from the others. Compare any two, or pick one and it fills in the brief. Every answer removes the ones that no longer fit.
+1. **The live project wall: every possible project, written out.** Today BriefReady only counts the projects that still fit a message. You can't open one. The wall works each of them out for the client's own message: what gets built, what is left out, and which open question separates it from the others. Compare any two, or pick one and it fills in the brief. Every answer removes the ones that no longer fit.
 2. **A live client link.** The client answers by tapping on their own phone, with no app or account, and the brief updates. A history shows who decided what.
 3. **A scope change check.** Paste the client's next message after the brief is agreed, and see what is new, what changed and what contradicts it.
 

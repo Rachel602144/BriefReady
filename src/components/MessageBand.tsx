@@ -43,14 +43,15 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
 
   return (
     <section aria-labelledby="verdict">
-      <div className="wide grid content-center items-center gap-x-12 gap-y-6 pt-6 pb-10 sm:pt-10 lg:content-start lg:pt-[5dvh] lg:min-h-[calc(100dvh-8.5rem)] lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="wide grid content-center items-center gap-x-12 gap-y-6 pt-6 pb-52 sm:pt-10 lg:content-start lg:pb-10 lg:pt-[5dvh] lg:min-h-[calc(100dvh-8.5rem)] lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div>
-          <div className="flex items-end justify-between gap-x-6 gap-y-5 max-sm:flex-col max-sm:items-start">
-          <div role="status" className="min-w-0">
-            <h1 id="verdict" tabIndex={-1} key={state.verdict} className="headline outline-none"><Words accent={texts.title[1]} tone={state.verdict === 'ready' ? 'leaf' : 'amber'}>{texts.title[0]!}</Words></h1>
-            <p className="mt-3 text-xl text-mist">{texts.detail}</p>
-          </div>
-          <a href={state.verdict === 'ready' ? '#brief' : '#review'} className="button-main min-h-12 shrink-0 px-6 text-lg">{texts.next}</a>
+          <div className="relative">
+            <div role="status">
+              <h1 id="verdict" tabIndex={-1} key={state.verdict} className="headline outline-none"><Words accent={texts.title[1]} tone={state.verdict === 'ready' ? 'leaf' : 'amber'}>{texts.title[0]!}</Words></h1>
+              <p className="mt-3 text-xl text-mist sm:flex sm:min-h-12 sm:items-center sm:pr-68">{texts.detail}</p>
+            </div>
+            {/* Beside the small text, so the verdict keeps its full width. */}
+            <a href={state.verdict === 'ready' ? '#brief' : '#review'} className="button-main min-h-12 px-6 text-lg max-sm:mt-5 sm:absolute sm:right-0 sm:bottom-0">{texts.next}</a>
           </div>
           <div className="relative mt-7 overflow-hidden rounded-3xl rounded-bl-md panel">
             {isReading && <span aria-hidden="true" className="scan" />}
@@ -88,8 +89,9 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
           </div>
         </div>
 
-        <div className="lg:self-start">
-          <p className="leading-none"><StarText tone={state.verdict === 'ready' ? 'leaf' : 'amber'} className="text-[7rem] sm:text-[9rem] lg:text-[min(13rem,31dvh)] xl:text-[min(17rem,31dvh)]">{String(count)}</StarText></p>
+        {/* On small screens the bar at the bottom shows the count, and the sheets get the space below the message. */}
+        <div className="max-lg:hidden lg:self-start">
+          <p className="leading-none"><StarText tone={state.verdict === 'ready' ? 'leaf' : 'amber'} className="text-[min(13rem,31dvh)] xl:text-[min(17rem,31dvh)]">{String(count)}</StarText></p>
           <p className="on-sea mt-2 max-w-104 text-lg leading-snug [text-shadow:0_1px_12px_#000]">
             {count === 1
               ? 'project left. The big questions are answered.'
