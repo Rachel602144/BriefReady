@@ -1,8 +1,6 @@
-import { randomBytes } from 'node:crypto';
-import type { Pool } from 'pg';
-import type { BriefChanges } from '@/lib/brief/changes';
+import { type BriefChanges, NO_CHANGES } from '@/lib/brief/changes';
 import type { Review } from '@/lib/review/types';
-import { freshPool, isDatabaseConfigured } from '@/lib/server/db';
+import { databaseWith, isDatabaseConfigured, isId, newId } from '@/lib/server/db';
 
 const CREATE_TABLE = `
   CREATE TABLE IF NOT EXISTS briefs (
@@ -11,7 +9,7 @@ const CREATE_TABLE = `
   );
   CREATE INDEX IF NOT EXISTS briefs_updated_at ON briefs (updated_at);`;
 export const DAYS_KEPT = 90;
-export { isDatabaseConfigured };
+export { isDatabaseConfigured, isId as isBriefId };
 
 export interface SavedBrief {
   id: string;
@@ -20,24 +18,11 @@ export interface SavedBrief {
   updatedAt: string;
 }
 
-const shared = globalThis as unknown as { briefTable?: Promise<unknown> };
-
-export const isBriefId = (id: string) => /^[A-Za-z0-9_-]{32}$/.test(id);
-
-async function database(): Promise<Pool> {
-  const pool = freshPool();
-  // CREATE TABLE runs once per server start. If it fails, the next request tries again.
-  shared.briefTable ??= pool.query(CREATE_TABLE).catch((error: unknown) => {
-    shared.briefTable = undefined;
-    throw error;
-  });
-  await shared.briefTable;
-  return pool;
-}
+const database = () => databaseWith(CREATE_TABLE);
 
 export async function createBrief(review: Review, changes: BriefChanges): Promise<string> {
   const pool = await database();
-  const id = randomBytes(24).toString('base64url');
+  const id = newId();
   await pool.query('INSERT INTO briefs (id, request, review, changes) VALUES ($1, $2, $3, $4)', [id, review.request, JSON.stringify(review), JSON.stringify(changes)]);
   await pool.query(`DELETE FROM briefs WHERE updated_at < now() - interval '${DAYS_KEPT} days'`);
   return id;
@@ -47,7 +32,8 @@ export async function readBrief(id: string): Promise<SavedBrief | null> {
   const pool = await database();
   const { rows } = await pool.query<{ review: Review; changes: BriefChanges; updated_at: Date }>('SELECT review, changes, updated_at FROM briefs WHERE id = $1', [id]);
   const row = rows[0];
-  return row ? { id, review: row.review, changes: row.changes, updatedAt: row.updated_at.toISOString() } : null;
+  // A brief saved by an older version has no client link in it yet.
+  return row ? { id, review: row.review, changes: { ...NO_CHANGES, ...row.changes }, updatedAt: row.updated_at.toISOString() } : null;
 }
 
 /** Only the person's changes can be updated. The message and the first review stay as they were. */

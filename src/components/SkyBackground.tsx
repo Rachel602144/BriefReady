@@ -9,7 +9,8 @@ export function SkyBackground() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const water = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (!canvas.current || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+    // The client's page is a quick, light page for a phone. It needs no sky.
+    if (!canvas.current || location.pathname.startsWith('/c/') || matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
     let isGone = false;
     if (water.current) sea.start(water.current);
     // Shapes are cut from the headline font, so it has to be there first.

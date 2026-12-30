@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { openQuestions } from '@/lib/brief/buildBrief';
 import { type BriefChanges, changesSchema, NO_CHANGES } from '@/lib/brief/changes';
+import { type ClientAnswer, questionsForClient, takeAnswer, withLink } from '@/lib/brief/clientLink';
 import { evidenceHolds, reviewSchema } from '@/lib/review/reviewSchema';
 import type { Review } from '@/lib/review/types';
 import { sky } from '@/lib/sky/engine';
 import { BriefSection } from './BriefSection';
+import { ClientLinkPanel } from './ClientLinkPanel';
 import { MessageBand } from './MessageBand';
 import { ProgressStrip } from './ProgressStrip';
 import { QuestionStage } from './QuestionStage';
@@ -14,6 +17,7 @@ import { RequestForm } from './RequestForm';
 import { ReviewSection } from './ReviewSection';
 import { SavePanel, type SaveState } from './SavePanel';
 import { StepBar } from './StepBar';
+import { useClientAnswers } from './useClientAnswers';
 
 const BROWSER_KEY = 'briefready:last-review';
 const DRAFT_KEY = 'briefready:draft';
@@ -82,6 +86,8 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
   const [briefId, setBriefId] = useState<string | null>(saved?.id ?? null);
   const [origin, setOrigin] = useState('');
   const [isBriefPage, setIsBriefPage] = useState(false);
+  const [isMakingLink, setIsMakingLink] = useState(false);
+  const [linkProblem, setLinkProblem] = useState<string | null>(null);
   const hasUnsavedChanges = useRef(false);
   const shouldShowVerdict = useRef(false);
   const shouldShowForm = useRef(false);
@@ -148,13 +154,16 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
     setChanges(update);
   }, []);
 
+  const takeFromClient = useCallback((questionId: string, clientAnswer: ClientAnswer) => {
+    sky.rush(0.6);
+    updateChanges((current) => takeAnswer(current, questionId, clientAnswer));
+  }, [updateChanges]);
+  const linkState = useClientAnswers(changes, takeFromClient);
+
   useEffect(() => {
     if (!review) return undefined;
-    if (!briefId) {
-      browserCopy.write(review, changes);
-      return undefined;
-    }
-    if (!hasUnsavedChanges.current) return undefined;
+    if (!saved) browserCopy.write(review, changes);
+    if (!briefId || !hasUnsavedChanges.current) return undefined;
     setSaveState({ kind: 'saving' });
     const timer = setTimeout(() => {
       callApi(`/api/briefs/${briefId}`, 'PUT', changes)
@@ -162,7 +171,15 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
         .catch((problem: Error) => setSaveState({ kind: 'failed', message: `${problem.message} Your last changes are only on this page.`, id: briefId }));
     }, SAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [review, changes, briefId]);
+  }, [review, changes, briefId, saved]);
+
+  /** The page has a new review now, so it no longer belongs to the address of a saved brief. */
+  const leaveSavedBrief = () => {
+    setBriefId(null);
+    setSaveState({ kind: 'not_saved' });
+    setLinkProblem(null);
+    if (window.location.pathname !== '/') window.history.replaceState(null, '', '/');
+  };
 
   const startReview = async (text: string) => {
     if (!text.trim()) {
@@ -181,8 +198,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
       setChanges(NO_CHANGES);
       setIsBriefPage(false);
       setActivePointId(null);
-      setBriefId(null);
-      setSaveState({ kind: 'not_saved' });
+      leaveSavedBrief();
       hasUnsavedChanges.current = false;
       shouldShowVerdict.current = true;
     } catch (problem) {
@@ -205,26 +221,61 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
     setReview(null);
     setChanges(NO_CHANGES);
     setMessage('');
-    setBriefId(null);
-    setSaveState({ kind: 'not_saved' });
+    leaveSavedBrief();
   };
 
-  const save = async () => {
+  const save = async (toSave: BriefChanges) => {
     if (!review) return;
     setSaveState({ kind: 'saving' });
+    hasUnsavedChanges.current = false; // whatever changes from now on is saved right after
     try {
-      const { id } = await callApi<{ id: string }>('/api/briefs', 'POST', { review, changes });
-      hasUnsavedChanges.current = false;
+      const { id } = await callApi<{ id: string }>('/api/briefs', 'POST', { review, changes: toSave });
       setBriefId(id);
       setSaveState({ kind: 'saved', id });
+      // So a refresh opens the saved brief, with everything that arrived in the meantime.
+      window.history.replaceState(null, '', `/b/${id}`);
     } catch (problem) {
+      hasUnsavedChanges.current = true;
       setSaveState({ kind: 'failed', message: problem instanceof Error ? problem.message : OFFLINE, id: null });
+    }
+  };
+
+  const makeLink = async () => {
+    if (!review || isMakingLink) return;
+    setIsMakingLink(true);
+    setLinkProblem(null);
+    const asked = openQuestions(review, changes);
+    const old = changes.clientLink;
+    try {
+      const link = await callApi<{ id: string; ownerKey: string }>('/api/links', 'POST', { request: review.request, questions: questionsForClient(asked) });
+      if (old) callApi(`/api/links/${old.id}`, 'DELETE', { ownerKey: old.ownerKey }).catch(() => undefined);
+      const add = (current: BriefChanges) => withLink(current, link, asked.map((question) => question.id));
+      updateChanges(add);
+      // The client may answer hours from now, so the brief gets a safe place as well.
+      if (!briefId) await save(add(changes));
+    } catch (problem) {
+      setLinkProblem(problem instanceof Error ? problem.message : OFFLINE);
+    } finally {
+      setIsMakingLink(false);
+    }
+  };
+
+  const turnLinkOff = async () => {
+    const link = changes.clientLink;
+    if (!link) return;
+    setLinkProblem(null);
+    try {
+      if (linkState.problem !== 'off') await callApi(`/api/links/${link.id}`, 'DELETE', { ownerKey: link.ownerKey });
+      updateChanges((current) => ({ ...current, clientLink: null }));
+    } catch (problem) {
+      setLinkProblem(problem instanceof Error ? problem.message : OFFLINE);
     }
   };
 
   const deleteSaved = async () => {
     if (!briefId) return;
     try {
+      if (changes.clientLink) await callApi(`/api/links/${changes.clientLink.id}`, 'DELETE', { ownerKey: changes.clientLink.ownerKey }).catch(() => undefined);
       await callApi(`/api/briefs/${briefId}`, 'DELETE');
       browserCopy.clear();
       window.location.assign('/');
@@ -254,6 +305,15 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
     return { ...current, answers: text ? { ...answers, [questionId]: text } : answers };
   });
 
+  const { clientLink } = changes;
+  const linkPanel = clientLink && (
+    <ClientLinkPanel
+      link={clientLink} answers={changes.clientAnswers} state={linkState} isBusy={isMakingLink}
+      notAsked={openQuestions(review, changes).filter((question) => !clientLink.asked.includes(question.id)).length}
+      onMakeNew={() => void makeLink()} onTurnOff={() => void turnLinkOff()}
+    />
+  );
+
   return (
     <>
       <StepBar review={review} changes={changes} isBriefPage={isBriefPage} onTurnTo={turnTo} />
@@ -262,10 +322,13 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
         {error && <p role="alert" className="mb-6 rounded-lg bg-rose-wash px-4 py-3 font-semibold text-rose-deep">{error}</p>}
         <ReviewSection review={review} changes={changes} activePointId={activePointId} onShowQuote={showQuote} onCorrect={correct} onTurnTo={turnTo} />
         <div className={`mt-20 ${isBriefPage ? 'min-h-dvh' : 'grid gap-x-12 gap-y-12 lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]'}`}>
-          <QuestionStage review={review} changes={changes} isHidden={isBriefPage} onAnswer={answer} onTurnTo={turnTo} />
+          <QuestionStage
+            review={review} changes={changes} isHidden={isBriefPage} onAnswer={answer} onTurnTo={turnTo}
+            link={canSave ? { isBusy: isMakingLink, problem: linkProblem, onMake: () => void makeLink(), panel: linkPanel } : null}
+          />
           <BriefSection review={review} changes={changes} onChange={updateChanges} isPage={isBriefPage} onTurnTo={turnTo} />
         </div>
-        {canSave && <div className={`mt-12 ${isBriefPage ? 'mx-auto max-w-[64rem]' : ''}`}><SavePanel state={saveState} link={briefId && origin ? `${origin}/b/${briefId}` : null} onSave={() => void save()} onDelete={deleteSaved} /></div>}
+        {canSave && <div className={`mt-12 ${isBriefPage ? 'mx-auto max-w-[64rem]' : ''}`}><SavePanel state={saveState} link={briefId && origin ? `${origin}/b/${briefId}` : null} onSave={() => void save(changes)} onDelete={deleteSaved} /></div>}
       </div>
       <div className="sticky bottom-0 z-10 lg:hidden"><ProgressStrip review={review} changes={changes} isBriefPage={isBriefPage} onTurnTo={turnTo} /></div>
     </>

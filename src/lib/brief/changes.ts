@@ -20,7 +20,11 @@ export const changesSchema = z.object({
   removedLines: z.array(z.string().max(80)).max(200),
   addedLines: z.array(z.object({ id: z.string().max(80), section: z.enum(BRIEF_SECTIONS), text: shortText })).max(100),
   tickedItems: z.array(z.string().max(80)).max(300),
+  /** The link the client answers on, once there is one, and the questions on it. */
+  clientLink: z.object({ id: z.string().max(64), ownerKey: z.string().max(64), asked: z.array(z.string().max(80)).max(150) }).nullable().default(null),
+  /** What the client answered on a link and when it arrived, by question id. It stays when the link is turned off. */
+  clientAnswers: z.record(z.string().max(80), z.object({ text: shortText, at: z.string().max(40) })).default({}),
 });
 export type BriefChanges = z.infer<typeof changesSchema>;
 
-export const NO_CHANGES: BriefChanges = { title: null, answers: {}, corrections: {}, edits: {}, removedLines: [], addedLines: [], tickedItems: [] };
+export const NO_CHANGES: BriefChanges = { title: null, answers: {}, corrections: {}, edits: {}, removedLines: [], addedLines: [], tickedItems: [], clientLink: null, clientAnswers: {} };

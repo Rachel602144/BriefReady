@@ -353,6 +353,76 @@ test('a brief can be saved, opened elsewhere, changed and deleted', async ({ pag
   await expect(other.getByRole('heading', { name: 'This brief can’t be opened' })).toBeVisible();
 });
 
+test('the client answers on a phone, and the brief on the laptop fills itself in', async ({ page, browser }) => {
+  test.skip(!process.env.DATABASE_URL, 'needs a test database');
+  await review(page, BAKERY);
+  await page.getByRole('button', { name: 'Make a client link' }).click();
+  await expect(page.getByRole('heading', { name: 'Waiting for the client' })).toBeVisible();
+  const address = (await page.getByRole('link', { name: 'Open it as the client' }).getAttribute('href'))!;
+  expect(address).toMatch(/\/c\/[\w-]{32}$/);
+  await page.getByRole('button', { name: 'Copy a message with the link' }).click();
+  expect(await copied(page)).toContain(`I need to check 7 things. You can tap the answers here, with no app and no account:\n\n${address}`);
+
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, extraHTTPHeaders: { 'x-forwarded-for': `10.200.0.${visitor}` } });
+  const phone = await context.newPage();
+  await phone.goto(address);
+  await expect(phone.getByText('You wrote: “I need a modern website')).toBeVisible();
+  await expect(phone.locator('header')).toBeHidden();
+  await expect(phone.locator('body')).not.toContainText('Critical'); // our priorities are not the client's business
+  await expect(page.getByRole('heading', { name: 'The client is reading' })).toBeVisible();
+  const { violations } = await new AxeBuilder({ page: phone }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations.map((violation) => `${violation.id}: ${violation.nodes[0]?.html}`)).toEqual([]);
+
+  // One tap on the phone is one line in the brief, within three seconds.
+  await phone.getByRole('button', { name: 'In 2 to 3 weeks' }).tap();
+  await expect(page.locator('#brief [data-line="launch_date"]').getByRole('textbox')).toHaveValue('In 2 to 3 weeks', { timeout: 3_000 });
+  await expect(page.locator('#brief [data-line="launch_date"]')).toContainText(/Client’s answer at \d/);
+  await expect(count(page)).toHaveText('27');
+  await expect(phone.getByText('2 of 7')).toBeVisible();
+
+  // Own words, "not sure", going back, and a phone without a signal.
+  await phone.getByLabel('Your own words').fill('Order cakes, and see the menu');
+  await phone.getByRole('button', { name: 'Send' }).tap();
+  await expect(page.locator('#brief [data-line="main_job"]').getByRole('textbox')).toHaveValue('Order cakes, and see the menu');
+  await expect(phone.getByText('3 of 7')).toBeVisible();
+  await phone.getByRole('button', { name: 'I’m not sure yet' }).tap();
+  await expect(phone.getByText('4 of 7')).toBeVisible();
+  await context.setOffline(true);
+  await phone.locator('.client-choice').first().tap();
+  await expect(phone.getByText('No connection right now.')).toBeVisible();
+  await context.setOffline(false);
+  await expect(phone.getByText('Your answer has arrived')).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole('heading', { name: '3 of 7 answers are in' })).toBeVisible();
+
+  // The brief is safe at its own address. A refresh keeps it, and more answers keep arriving.
+  await expect(page).toHaveURL(/\/b\/[\w-]{32}$/);
+  await expect(page.getByText('All changes saved')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '3 of 7 answers are in' })).toBeVisible();
+  while (await phone.getByRole('heading', { name: 'Thank you.' }).count() === 0) {
+    const asked = (await phone.locator('h2').textContent())!;
+    await phone.locator('.client-choice').first().tap();
+    await expect(phone.locator('h2')).not.toHaveText(asked);
+  }
+  await expect(phone.getByText('1 question is still open.')).toBeVisible();
+  await phone.getByRole('button', { name: /^Answer:/ }).tap();
+  await phone.locator('.client-choice').first().tap();
+  await expect(phone.getByRole('heading', { name: 'Thank you. That is everything.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'All 7 answers are in' })).toBeVisible();
+  await expect(count(page)).toHaveText('1');
+  await page.getByRole('button', { name: 'See the finished brief' }).click();
+  await expect(page.getByRole('heading', { name: '3. Your brief is ready' })).toBeVisible();
+
+  // Off is off, for the client too. What they answered stays in the brief.
+  await page.getByRole('button', { name: 'Back to the questions' }).filter({ visible: true }).click();
+  await page.getByRole('button', { name: 'Turn the link off' }).click();
+  await expect(page.getByRole('button', { name: 'Turn the link off' })).toHaveCount(0);
+  await expect(page.locator('#brief [data-line="launch_date"]').getByRole('textbox')).toHaveValue('In 2 to 3 weeks');
+  await phone.reload();
+  await expect(phone.getByRole('heading', { name: 'This link doesn’t work any more' })).toBeVisible();
+  await context.close();
+});
+
 test('has no automatic accessibility problems and nothing runs off the side', async ({ page }) => {
   test.slow(); // nine full checks
   const check = async ({ isScrolledThrough = false } = {}) => {

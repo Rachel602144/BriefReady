@@ -53,11 +53,27 @@ A saved brief has three parts that never mix:
 |---|---|---|
 | `request` | the client's message | never |
 | `review` | points, quotes, questions, conflicts | never |
-| `changes` | answers, corrections, edits, added and removed lines | yes |
+| `changes` | answers, corrections, edits, added and removed lines, and what the client answered on a link with the time | yes |
 
 The brief is worked out from `review` and `changes` each time (`buildBrief.ts`). So an edit can never overwrite what the client said, and every line can say where its words came from: the client's words, the client's answer, or an edit.
 
 The "81" comes from the four biggest questions the message left open, with three likely answers each. 3 × 3 × 3 × 3 = 81. The four are fixed when the message is read, so each answer to one of them divides the count by three.
+
+## The client link
+
+```
+freelancer's page                    server and PostgreSQL                 client's phone
+make a link      ── questions ──▶   client_links: a long random id
+show QR code                         and a separate owner key        ◀──  open /c/:id
+look every 2 s   ◀── answers ───    each tap added in one step      ◀──  tap an answer
+put it into the brief
+```
+
+- **Asking every two seconds instead of an open connection.** It is simple, works on a serverless host, and recovers by itself when the wifi drops. The page rests in a hidden tab and asks less often when nothing happens.
+- **No lost taps.** The phone keeps every answer until the server has confirmed it. In the database, each answer is added in a single statement, so two quick taps can't overwrite each other.
+- **The client sees less.** They get the question and its likely answers. The priorities and our notes on why it matters stay with the freelancer.
+- **Only the page that made the link can turn it off.** The link itself is enough to answer, but not to delete.
+- **The newest word counts.** If the freelancer changes an answer, that stays until the client answers the same question again (`clientLink.ts`).
 
 ## API
 
@@ -70,9 +86,13 @@ All replies are JSON. Errors look like `{ "error": "a sentence for people" }`.
 | `GET /api/briefs/:id` | | the saved brief, or 404 |
 | `PUT /api/briefs/:id` | the changes | `{ "saved": true }` |
 | `DELETE /api/briefs/:id` | | `{ "deleted": true }` |
+| `POST /api/links` | `{ "request": "...", "questions": [...] }` | 201 `{ "id": "...", "ownerKey": "..." }` |
+| `GET /api/links/:id` | | the answers so far, and whether the client has opened the link. 404 once it is off or older than 30 days |
+| `PUT /api/links/:id` | `{ "questionId": "...", "text": "..." }` | `{ "saved": true }`. Only questions on the link can be answered |
+| `DELETE /api/links/:id` | `{ "ownerKey": "..." }` | `{ "deleted": true }` |
 | `GET /api/health` | | which parts are set up |
 
-Limits per visitor in 10 minutes: 60 reviews, 12 of them with the AI, and 20 new saved briefs. After 12 AI reviews the built-in rules take over. When Postgres is configured, these limits are counted in the database using a hashed visitor ID (`HMAC-SHA256` of the IP) and expired rows are deleted as windows pass; if the database is unset or takes over 1 second, it falls back to memory.
+Limits per visitor in 10 minutes: 60 reviews, 12 of them with the AI, 20 new saved briefs, 20 client links and 300 answers. After 12 AI reviews the built-in rules take over. When Postgres is configured, these limits are counted in the database using a hashed visitor ID (`HMAC-SHA256` of the IP) and expired rows are deleted as windows pass; if the database is unset or takes over 1 second, it falls back to memory.
 
 ## Where things are
 

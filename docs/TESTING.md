@@ -6,12 +6,12 @@ Last run: 31 December 2026. The messages through the real AI were sent on 29 Dec
 
 | Check | Result |
 |---|---|
-| Unit tests (Vitest) | 194 of 194 pass |
-| Browser tests (Playwright), 19 flows on a laptop and a phone size | 38 of 38 pass |
+| Unit tests (Vitest) | 202 of 202 pass |
+| Browser tests (Playwright), 20 flows on a laptop and a phone size | 40 of 40 pass |
 | 30 new messages through the **real Gemini** on the live site, first run | 28 read by the AI, 2 by the backup rules. 103 of 120 Confirmed labels right, 17 wrong, 0 with words the client did not write |
 | 30 planned test requests, built-in rules | 30 of 30 as expected, 0 invented Confirmed points |
 | New messages on their **first** run, built-in rules | 4 of 12, then 4 of 12, then 4 of 10 fully as expected. 0 invented |
-| Accessibility (axe, WCAG 2.2 A and AA rules) | no problems found on 3 pages, at 2 sizes |
+| Accessibility (axe, WCAG 2.2 A and AA rules) | no problems found on 4 pages, at 2 sizes |
 | Drawing one frame of the sea, the sheets and the stars, on a laptop with Intel UHD Graphics | about 5 ms, of the 16 ms a frame may take |
 | Known vulnerabilities in what we ship (`npm audit --omit=dev`) | 0 |
 
@@ -47,6 +47,18 @@ Two problems only the real service could show:
 ## Saving on the live site
 
 Tested on 29 December 2026 with the hosted database. A brief saved in one browser opened in a second one with its answers, and a change made there was saved too. The first save took 11 seconds, because the server had slept and its old connection was dead. It now opens a new one after a pause, and a save after a quiet spell took about 2 seconds. Deleting is covered by the browser tests, not yet by a test on the live site.
+
+## The client link, on two devices
+
+One browser test plays both sides at once, on a real PostgreSQL: a freelancer's page, and a client's page on a phone-sized screen with its own connection.
+
+- An answer tapped on the phone is in the brief within 3 seconds. The test fails if it takes longer.
+- The client's own words, "I'm not sure yet", going back and changing an answer all work.
+- The phone loses its connection in the middle of an answer. The page says so, keeps the answer, and sends it when the connection is back.
+- The freelancer refreshes the page. The brief and the answers are still there, and new ones keep arriving.
+- After the link is turned off, the client's page says that it no longer works, and the answers stay in the brief.
+
+No real client has used it yet.
 
 ## The shared request limit and the printed brief
 

@@ -3,10 +3,12 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { type Brief, buildBrief, type LineSource, openQuestions, suggestedTitle, verdict } from '@/lib/brief/buildBrief';
 import type { BriefChanges, BriefSectionId } from '@/lib/brief/changes';
+import { answeredOnLink } from '@/lib/brief/clientLink';
 import { briefAsMarkdown, briefAsText } from '@/lib/brief/exportBrief';
 import type { Review } from '@/lib/review/types';
 import { sea } from '@/lib/sky/sea';
 import { CopyButton } from './CopyButton';
+import { LocalTime } from './LocalTime';
 
 const SOURCE_NAMES: Record<LineSource, { name: string; look: string }> = {
   quote: { name: 'Client’s words', look: 'text-sky-deep' },
@@ -112,18 +114,21 @@ export function BriefSection({ review, changes, onChange, isPage, onTurnTo }: Br
           <div key={section.id} className={isPage ? 'brief-part' : 'mt-4'}>
             <h3 className="font-bold text-soft">{section.heading}</h3>
             <ul className="mt-1">
-              {section.lines.map((line) => (
+              {section.lines.map((line) => {
+                const answeredAt = line.questionId ? answeredOnLink(changes, line.questionId) : null;
+                return (
                 <li key={line.id} data-line={line.id} data-source={line.source} className="brief-line">
                   {line.source === 'answer' && <span key={line.value} aria-hidden="true" className="line-changed print:hidden" />}
                   <p className="brief-label">{line.label || 'Extra line'}</p>
                   <GrowingTextBox className="brief-value" label={`${line.label || 'Extra line'}, ${section.heading}`} value={line.value} autoFocus={line.source === 'added' && line.value === ''} isPage={isPage} onChange={(value) => editLine(line.id, line.source, value)} />
-                  <p className={`brief-source ${SOURCE_NAMES[line.source].look}`}>{SOURCE_NAMES[line.source].name}</p>
+                  <p className={`brief-source ${SOURCE_NAMES[line.source].look}`}>{SOURCE_NAMES[line.source].name}{answeredAt && <> <LocalTime at={answeredAt} /></>}</p>
                   <p className="brief-tools print:hidden">
                     {line.source === 'edited' && <button type="button" className="button-text" onClick={() => undoEdit(line.id)} aria-label={`Undo the edit of ${line.label}`}>Undo edit</button>}
                     <button type="button" className="button-text" onClick={() => removeLine(line.id, line.source)} aria-label={`Remove ${line.label || 'this extra line'}`}>Remove</button>
                   </p>
                 </li>
-              ))}
+                );
+              })}
             </ul>
             <button type="button" className="button-text brief-add mt-1 print:hidden" onClick={() => addLine(section.id)} aria-label={`Add a line to ${section.heading}`}>Add a line</button>
           </div>

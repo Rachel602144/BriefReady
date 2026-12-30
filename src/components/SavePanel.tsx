@@ -19,7 +19,7 @@ export function SavePanel({ state, link, onSave, onDelete }: SavePanelProps) {
       <h2 id="save-title" className="text-lg sm:text-xl">Keep this brief</h2>
       {link ? (
         <>
-          <p className="mt-2">Your changes are saved at this private link. Anyone who has the link can read and edit the brief.</p>
+          <p className="mt-2">Your changes are saved at this private link. It is for you and your team. Anyone who has it can read and edit the brief.</p>
           <p className="mt-3 rounded-lg bg-paper px-3 py-2 [overflow-wrap:anywhere]">{link}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <CopyButton text={link}>Copy the link</CopyButton>

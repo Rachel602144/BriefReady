@@ -6,6 +6,7 @@ import { StarText } from '@/components/StarText';
 import { Words } from '@/components/Words';
 import { CLAIMS, LIES } from '@/lib/review/example';
 import { DAYS_KEPT } from '@/lib/server/briefStore';
+import { LINK_DAYS } from '@/lib/server/clientLinkStore';
 
 export const metadata: Metadata = { title: 'How it works' };
 
@@ -19,7 +20,8 @@ const LIMITS = [
 const PRIVACY = [
   { title: 'What you paste', text: 'It is sent to Google’s Gemini. Google says free-tier text may be used to improve its products, so leave out names, phone numbers and private details.' },
   { title: 'Accounts, ads, trackers', text: 'There are none. Your last review stays in your own browser.' },
-  { title: 'Saved briefs', text: `A brief is stored on our side only if you choose to save it. The link is long and random, and it works for anyone who has it. You can delete the brief at any time, and it is deleted after ${DAYS_KEPT} days without changes.` },
+  { title: 'Saved briefs', text: `A brief is stored on our side only if you save it or make a client link. The link is long and random, and it works for anyone who has it. You can delete the brief at any time, and it is deleted after ${DAYS_KEPT} days without changes.` },
+  { title: 'Client links', text: `The link holds the client’s message, the questions and the answers. Anyone who has it can see them and answer. You can turn it off at any time, and it is deleted after ${LINK_DAYS} days.` },
   { title: 'Limit per visitor', text: 'To limit how many reviews one visitor can run, we keep a scrambled ID, never your IP address. IDs older than 10 minutes are deleted at the next review.' },
   { title: 'Hidden orders', text: 'Text inside a message is treated as data. If it tries to give the AI orders, it is crossed out and ignored.' },
   { title: 'Server logs', text: 'They say whether the AI answered. They never include what you pasted.' },

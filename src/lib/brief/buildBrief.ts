@@ -14,6 +14,8 @@ export interface BriefLine {
   label: string;
   value: string;
   source: LineSource;
+  /** For an answer: the question it belongs to. */
+  questionId?: string;
 }
 
 export interface BriefSection {
@@ -101,14 +103,14 @@ function lineFor(point: ReviewPoint, review: Review, changes: BriefChanges): Bri
 
   const words = point.quotes.map((quote) => quote.text);
   const answer = changes.answers[`question-${id}`]?.trim();
-  if (answer) return { id, label: point.label, value: NEEDS_THE_QUOTE.has(answer) && words.length > 0 ? `${quoted(words)}. ${answer}` : answer, source: 'answer' };
+  if (answer) return { id, label: point.label, value: NEEDS_THE_QUOTE.has(answer) && words.length > 0 ? `${quoted(words)}. ${answer}` : answer, source: 'answer', questionId: `question-${id}` };
 
   const contradiction = contradictionOf(point, review.conflicts);
   if (contradiction) {
     // One line for the whole contradiction, never the same label twice.
     const { isSettled: isDecided, answer: choice, keeper } = settleContradiction(contradiction, review, changes);
     if (keeper !== point) return null;
-    if (choice) return { id, label: point.label, value: choice, source: 'answer' };
+    if (choice) return { id, label: point.label, value: choice, source: 'answer', questionId: `question-${contradiction.id}` };
     if (isDecided) return { id, label: point.label, value: quoted(words), source: 'corrected' };
     return { id, label: point.label, value: `${TO_BE_CONFIRMED}. The message says both ${quoted(contradiction.quotes.map((quote) => quote.text)).replace('”, “', '” and “')}.`, source: 'open' };
   }

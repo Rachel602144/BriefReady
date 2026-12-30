@@ -1,6 +1,6 @@
 'use client';
 
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { allQuestions, openQuestions, possibleProjects, verdict } from '@/lib/brief/buildBrief';
 import type { BriefChanges } from '@/lib/brief/changes';
 import { questionAsText, questionsAsMessage } from '@/lib/brief/exportBrief';
@@ -18,15 +18,21 @@ interface QuestionStageProps {
   changes: BriefChanges;
   /** The brief has the page to itself. The questions wait, and keep their place. */
   isHidden: boolean;
+  /** The link the client answers on. Null on a site without a database. `panel` is there once the link is made. */
+  link: { panel: ReactNode | null; isBusy: boolean; problem: string | null; onMake: () => void } | null;
   onAnswer: (questionId: string, answer: string | null) => void;
   onTurnTo: (step: 'questions' | 'brief') => void;
 }
 
-/** One question at a time, in big letters. Answer with a tap, or with the keys 1, 2 and 3. */
-export function QuestionStage({ review, changes, isHidden, onAnswer, onTurnTo }: QuestionStageProps) {
+/** One question at a time, in big letters. Answer with a tap, or with the keys 1, 2 and 3. Or let the client do it on their own phone. */
+export function QuestionStage({ review, changes, isHidden, link, onAnswer, onTurnTo }: QuestionStageProps) {
   const ownId = useId();
   const [currentId, setCurrentId] = useState<string | null>(null);
-  const [isList, setIsList] = useState(false);
+  const hasLink = Boolean(link?.panel);
+  const [chosenView, setView] = useState<'one' | 'list' | 'link'>(hasLink ? 'link' : 'one');
+  const view = chosenView === 'link' && !hasLink ? 'one' : chosenView;
+  // A new link is what the freelancer wants to see next. Without one, the questions come back.
+  useEffect(() => setView(hasLink ? 'link' : 'one'), [hasLink]);
   const [ownWords, setOwnWords] = useState('');
   const stage = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -46,7 +52,7 @@ export function QuestionStage({ review, changes, isHidden, onAnswer, onTurnTo }:
     hasMovedOn.current = false;
     heading.current?.focus({ preventScroll: true });
   }, [current?.id]);
-  const isFinished = current === null && !isList;
+  const isFinished = current === null && view === 'one';
   const lastWords = useRef<HTMLDivElement>(null);
   useEffect(() => (isFinished && !isHidden && lastWords.current ? sea.keepClear(lastWords.current) : undefined), [isFinished, isHidden]);
   const { count } = possibleProjects(review, changes);
@@ -68,7 +74,7 @@ export function QuestionStage({ review, changes, isHidden, onAnswer, onTurnTo }:
   };
 
   useEffect(() => {
-    if (isList) return undefined;
+    if (view !== 'one') return undefined;
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))) return;
       const box = stage.current?.getBoundingClientRect();
@@ -93,16 +99,26 @@ export function QuestionStage({ review, changes, isHidden, onAnswer, onTurnTo }:
     <section ref={stage} id="questions" aria-labelledby="questions-title" hidden={isHidden} className="flex flex-col">
       <h2 id="questions-title" tabIndex={-1} className="text-2xl outline-none sm:text-3xl">2. Ask the client</h2>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
-        {open.length > 0 && <CopyButton look="main" text={questionsAsMessage(open)}>{open.length === 1 ? 'Copy the question as a message' : `Copy all ${open.length} questions as a message`}</CopyButton>}
-        {questions.length > 0 && <button type="button" className="link-light" aria-pressed={isList} onClick={() => setIsList(!isList)}>{isList ? 'One at a time' : 'Show all as a list'}</button>}
+        {hasLink && view !== 'link' && <button type="button" className="button-main" onClick={() => setView('link')}>Show the client’s link</button>}
+        {open.length > 0 && <CopyButton look={link ? 'plain' : 'main'} text={questionsAsMessage(open)}>{open.length === 1 ? 'Copy the question as a message' : `Copy all ${open.length} questions as a message`}</CopyButton>}
+        {questions.length > 0 && <button type="button" className="link-light" onClick={() => setView(view === 'one' ? 'list' : 'one')}>{{ one: 'Show all as a list', list: 'One at a time', link: 'Enter an answer yourself' }[view]}</button>}
+      </div>
+      {link?.problem && <p role="alert" className="mt-3 rounded-lg bg-rose-wash px-4 py-3 font-semibold text-rose-deep">{link.problem}</p>}
+
+      <div className="mt-7 flex flex-wrap items-end justify-between gap-x-4 gap-y-4">
+        <p className="flex items-end gap-4" role="status">
+          <StarText tone={state === 'ready' ? 'leaf' : 'amber'} testId="project-count" className="text-[5.5rem] sm:text-[8.5rem]">{String(count)}</StarText>
+          <span className="pb-2 text-lg leading-snug">{count === 1 ? <>project left on<br />the big questions</> : <>different projects<br />still fit</>}</span>
+        </p>
+        {link && !hasLink && open.length > 0 && (
+          <div className="pb-2 sm:max-w-48">
+            <p className="mb-2 text-mist">Or let them tap the answers on a phone.</p>
+            <button type="button" className="button-main" onClick={() => { goTo(null); link.onMake(); }} disabled={link.isBusy}>{link.isBusy ? 'Making the link' : 'Make a client link'}</button>
+          </div>
+        )}
       </div>
 
-      <p className="mt-7 flex items-end gap-4" role="status">
-        <StarText tone={state === 'ready' ? 'leaf' : 'amber'} testId="project-count" className="text-[5.5rem] sm:text-[8.5rem]">{String(count)}</StarText>
-        <span className="pb-2 text-lg leading-snug">{count === 1 ? <>project left on<br />the big questions</> : <>different projects<br />still fit</>}</span>
-      </p>
-
-      {isList ? <div className="mt-6"><QuestionList questions={questions} answers={changes.answers} onAnswer={onAnswer} />{open.length === 0 && <p className="mt-6">{toBrief}</p>}</div> : current ? (
+      {view === 'link' ? <>{link?.panel}{open.length === 0 && <p className="mt-6">{toBrief}</p>}</> : view === 'list' ? <div className="mt-6"><QuestionList questions={questions} answers={changes.answers} onAnswer={onAnswer} />{open.length === 0 && <p className="mt-6">{toBrief}</p>}</div> : current ? (
         <div key={current.id} className="mt-6">
           <p className="text-mist"><strong className="text-white">{PRIORITY_NAMES[current.priority].name}.</strong> {PRIORITY_NAMES[current.priority].explanation}</p>
           <h3 ref={heading} tabIndex={-1} className="font-display focus-in mt-2 text-2xl outline-none [overflow-wrap:anywhere] sm:text-3xl">{current.question}</h3>

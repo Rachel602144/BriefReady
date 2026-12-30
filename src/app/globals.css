@@ -260,6 +260,22 @@
 /* What leaves goes first, so two texts never stand on top of each other for long. */
 ::view-transition-old(brief-sheet), ::view-transition-old(root) { animation-duration: 0.22s; }
 
+/* The client's page. Light, large and quick, because it is opened on a phone between other work. */
+body:has(.client-page) > :is(.sky, header, .progress, footer) { display: none; }
+.client-page { min-height: 100dvh; background: linear-gradient(180deg, #fffefb, #f6f0e4); color: var(--color-ink); }
+.client-page :focus-visible { outline-color: #1f7ae0; }
+.client-column { display: flex; flex-direction: column; min-height: 100dvh; max-width: 36rem; margin-inline: auto; padding: 1.25rem 1.25rem 1.5rem; }
+.client-said { margin-top: 1rem; padding: 0.75rem 1rem; border-left: 4px solid var(--color-amber); background: #fff; border-radius: 0 0.75rem 0.75rem 0; overflow-wrap: anywhere; }
+.client-choice { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 4rem; padding: 0.875rem 1.25rem; border: 2px solid #8f9cc4; border-radius: 1rem; background: #fff; font-size: 1.1875rem; font-weight: 700; text-align: left; overflow-wrap: anywhere; transition: background-color 0.15s, border-color 0.15s, transform 0.15s; }
+.client-choice:active { transform: scale(0.98); }
+@media (hover: hover) { .client-choice:hover { border-color: var(--color-ink); background: var(--color-amber-wash); } }
+.client-choice[aria-pressed='true'] { border-color: var(--color-leaf-deep); background: var(--color-leaf-wash); }
+.client-tick { flex-shrink: 0; width: 1.75rem; height: 1.75rem; opacity: 0; transform: scale(0.4); transition: opacity 0.15s, transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.6); }
+[aria-pressed='true'] > .client-tick { opacity: 1; transform: none; }
+.client-link { min-height: 2.75rem; padding: 0.25rem 0; font-size: 1.0625rem; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+@keyframes client-pulse { 50% { box-shadow: 0 0 0 7px rgb(255 181 71 / 0.35); } }
+.client-pulse { animation: client-pulse 1.8s ease-in-out infinite; }
+
 /* Printing shows only the brief: no sky, no header, no controls and no page scroll box. */
 @media print {
   @page { margin: 1.5cm; }
