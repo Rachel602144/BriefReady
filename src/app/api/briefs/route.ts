@@ -12,7 +12,7 @@ const bodySchema = z.object({ review: reviewSchema, changes: changesSchema });
 
 export async function POST(request: Request) {
   if (!isDatabaseConfigured()) return errorResponse(503, 'Saving is not set up on this site. Your brief is still in this browser.');
-  if (!isAllowed(visitorOf(request), 'save', 20, 10 * 60 * 1000)) return errorResponse(429, 'You saved many briefs in a short time. Try again in a few minutes.');
+  if (!(await isAllowed(visitorOf(request), 'save', 20, 10 * 60 * 1000))) return errorResponse(429, 'You saved many briefs in a short time. Try again in a few minutes.');
   const body = bodySchema.safeParse(await readJsonBody(request, LARGEST_BODY));
   if (!body.success) return errorResponse(400, 'This brief could not be read, so it was not saved.');
   if (!evidenceHolds(body.data.review)) return errorResponse(400, 'A Confirmed point does not match the client’s message, so the brief was not saved.');
