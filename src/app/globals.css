@@ -118,7 +118,11 @@
   main *:has(#brief) { display: block !important; max-width: none !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; grid-template-columns: none !important; }
   #brief { position: static !important; max-height: none !important; }
   #brief .sheet { margin: 0 !important; padding: 0 !important; overflow: visible !important; max-height: none !important; min-height: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-  #brief .sheet input { width: 100% !important; margin: 0 !important; padding-left: 0 !important; border-color: transparent !important; background: transparent !important; }
+  #brief .sheet input:not([type='checkbox']) { width: 100% !important; margin: 0 !important; padding-left: 0 !important; border-color: transparent !important; background: transparent !important; }
   #brief .sheet textarea { border-color: transparent !important; background: transparent !important; }
+  @supports (field-sizing: content) {
+    #brief .sheet textarea { height: auto !important; field-sizing: content; }
+  }
   #brief li, #brief fieldset { break-inside: avoid; }
+  #brief h3 { break-after: avoid; }
 }
