@@ -54,7 +54,7 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
         </p>
 
         {isReading ? (
-          <div className="relative mt-8 overflow-hidden rounded-3xl rounded-bl-md bg-navy-raised/80 p-6 sm:p-8">
+          <div className="relative mt-8 panel overflow-hidden rounded-3xl rounded-bl-md p-6 sm:p-8">
             <p className="max-h-[50dvh] overflow-hidden text-xl leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-2xl sm:leading-relaxed">{message}</p>
             <span aria-hidden="true" className="scan" />
           </div>

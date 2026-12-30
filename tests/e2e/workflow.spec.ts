@@ -120,8 +120,8 @@ test('the 3D sea starts where a graphics card allows it, and the page above it s
   });
   await page.setViewportSize({ width: 480, height: 640 });
   await page.goto('/');
-  await expect(page.locator('.sea')).toHaveCSS('opacity', '1');
   await page.getByRole('button', { name: '₹10,000' }).click();
+  await expect(page.locator('.sea')).toHaveCSS('opacity', '1');
   await expect(page.getByTestId('hero-count')).toHaveText('81');
   await page.getByRole('button', { name: 'Within 1 week' }).click();
   await expect(page.getByTestId('hero-count')).toHaveText('27');

@@ -128,12 +128,12 @@
   [data-plain-part] .font-display { font-weight: 400; }
   [data-plain-part] .button-main { min-height: 2.75rem; padding: 0.5rem 1.5rem; border: 1px solid #8a8a8a; border-radius: 3px; background: #ececec; color: #000; font-size: 1.125rem; font-weight: 400; }
   [data-plain-part] .button-main:hover { background: #dcdcdc; }
-  [data-plain-part] :is(.link-light, nav a) { color: #0b57d0; font-weight: 400; }
-  [data-plain-part] nav a:first-child { color: #000; }
+  [data-plain-part] a { color: #0b57d0; font-weight: 400; }
+  [data-plain-part] a.font-display { color: #000; }
 }
 .break-overlay { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; perspective: 1100px; }
 .break-piece { position: absolute; overflow: hidden; background: #fff; will-change: transform; }
-.plain-copy { position: absolute; left: 0; top: 0; }
+.plain-copy { position: absolute; inset: 0; }
 
 @keyframes focus-in { from { filter: blur(14px); } to { filter: blur(0); } }
 .focus-in { animation: focus-in 0.7s ease-out; }

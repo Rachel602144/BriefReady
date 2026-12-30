@@ -10,7 +10,7 @@ const PALETTES: Record<string, Palette> = {
   calm: { zenith: [0.006, 0.008, 0.03], mid: [0.018, 0.034, 0.12], horizon: [0.1, 0.2, 0.52], sun: [0.5, 0.68, 1], deep: [0.004, 0.01, 0.035], sunHeight: 0.1 },
   danger: { zenith: [0.014, 0.004, 0.014], mid: [0.07, 0.014, 0.036], horizon: [0.68, 0.14, 0.09], sun: [1, 0.42, 0.22], deep: [0.018, 0.004, 0.012], sunHeight: 0.03 },
   warn: { zenith: [0.01, 0.007, 0.026], mid: [0.07, 0.034, 0.1], horizon: [0.72, 0.34, 0.1], sun: [1, 0.68, 0.32], deep: [0.012, 0.007, 0.02], sunHeight: 0.045 },
-  safe: { zenith: [0.006, 0.05, 0.07], mid: [0.03, 0.2, 0.2], horizon: [0.95, 0.62, 0.26], sun: [1, 0.84, 0.5], deep: [0.004, 0.045, 0.05], sunHeight: 0.068 },
+  safe: { zenith: [0.006, 0.05, 0.07], mid: [0.03, 0.2, 0.2], horizon: [0.95, 0.62, 0.26], sun: [1, 0.84, 0.5], deep: [0.004, 0.045, 0.05], sunHeight: 0.056 },
 };
 const CAMERA_Z = 3;
 const LENS = 0.5;
@@ -156,10 +156,10 @@ class Sea {
     const isNarrow = wide < 1;
     const reach = LENS * Math.max(wide, 0.62);
     const isSceneOnly = this.count === null && !this.isFlying;
-    const level = isSceneOnly ? (isNarrow ? -0.78 : -0.66) : isNarrow ? -0.42 : -0.24;
+    const level = isSceneOnly ? (isNarrow ? -0.78 : -0.66) : isNarrow ? -0.42 : this.count === 1 ? -0.31 : -0.24;
     const up = Math.min(1, scrollY / (innerHeight * 0.8));
     // The brief is ready: the sun comes up again under the last question.
-    if (up > 0.6 && this.count === 1 && moodNow() === 'safe') return { shift: [isNarrow ? 0 : -0.52, isNarrow ? -1.1 : -0.66], lens: [reach, reach / wide] };
+    if (up > 0.6 && this.count === 1 && moodNow() === 'safe') return { shift: [isNarrow ? 0 : -0.52, isNarrow ? -1.1 : -0.5], lens: [reach, reach / wide] };
     return { shift: [isNarrow || isSceneOnly ? 0 : 0.36, level - up * 1.08], lens: [reach, reach / wide] };
   }
 

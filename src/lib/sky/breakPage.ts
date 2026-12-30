@@ -27,16 +27,8 @@ export function breakPage(from?: { x: number; y: number }) {
   const height = innerHeight;
   const start = from ?? { x: width / 2, y: height / 2 };
 
-  const copy = document.createElement('div');
-  copy.className = 'plain-copy';
-  copy.style.cssText = `width:${width}px;height:${height}px`;
-  for (const part of document.querySelectorAll<HTMLElement>('[data-plain-part]')) {
-    const box = part.getBoundingClientRect();
-    const twin = part.cloneNode(true) as HTMLElement;
-    for (const element of [twin, ...twin.querySelectorAll('[id]')]) element.removeAttribute('id');
-    twin.style.cssText = `position:absolute;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
-    copy.append(twin);
-  }
+  // Every text and button on the white page, and where it is. A piece only gets copies of what it really shows.
+  const items = [...document.querySelectorAll<HTMLElement>('[data-plain-item]')].map((item) => ({ item, box: item.getBoundingClientRect() })).filter(({ box }) => box.width > 0);
 
   const overlay = document.createElement('div');
   overlay.className = 'break-overlay';
@@ -50,9 +42,19 @@ export function breakPage(from?: { x: number; y: number }) {
     const element = document.createElement('div');
     element.className = 'break-piece';
     element.style.cssText = `left:${left}px;top:${top}px;width:${right - left}px;height:${bottom - top}px`;
-    const view = copy.cloneNode(true) as HTMLElement;
-    view.style.transform = `translate(${-left}px,${-top}px)`;
-    element.append(view);
+    const shown = items.filter(({ box }) => box.right > left && box.left < right && box.bottom > top && box.top < bottom);
+    if (shown.length > 0) {
+      const view = document.createElement('div');
+      view.className = 'plain-copy';
+      view.innerHTML = '<div data-plain-part></div>';
+      for (const { item, box } of shown) {
+        const twin = item.cloneNode(true) as HTMLElement;
+        twin.removeAttribute('id');
+        twin.style.cssText = `position:absolute;margin:0;left:${box.left - left}px;top:${box.top - top}px;width:${Math.ceil(box.width) + 1}px;height:${box.height}px`;
+        view.firstElementChild!.append(twin);
+      }
+      element.append(view);
+    }
     overlay.append(element);
     return { element, x: (left + right) / 2, y: (top + bottom) / 2 };
   });

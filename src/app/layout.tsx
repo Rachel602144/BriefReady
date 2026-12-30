@@ -28,8 +28,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <header data-plain-part>
           <nav aria-label="Site" className="wide flex items-center justify-between gap-4 py-3">
             {/* A plain link, so clicking the name always starts from a fresh page. */}
-            <Link href="/" className="font-display text-xl">BriefReady</Link>
-            <Link href="/how-it-works" className="rounded px-2 py-2 font-semibold underline-offset-4 hover:underline">How it works</Link>
+            <Link href="/" data-plain-item className="font-display text-xl">BriefReady</Link>
+            <Link href="/how-it-works" data-plain-item className="rounded px-2 py-2 font-semibold underline-offset-4 hover:underline">How it works</Link>
           </nav>
         </header>
         <main id="main" className="flex-1">{children}</main>

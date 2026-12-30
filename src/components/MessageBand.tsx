@@ -85,12 +85,12 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
           </div>
         </div>
 
-        <div className="lg:self-start lg:pt-[2dvh]">
+        <div className="lg:self-start">
           <p className="leading-none"><StarText tone={state.verdict === 'ready' ? 'leaf' : 'amber'} className="text-[7rem] sm:text-[9rem] lg:text-[min(13rem,31dvh)] xl:text-[min(17rem,31dvh)]">{String(count)}</StarText></p>
           <p className="on-sea mt-2 max-w-104 text-lg leading-snug [text-shadow:0_1px_12px_#000]">
             {count === 1
-              ? 'project is left, now that the biggest questions are answered.'
-              : `different projects still fit. ${questions === 1 ? 'One big question is' : `The ${questions} biggest questions are`} open, with 3 likely answers each.`}
+              ? 'project left. The big questions are answered.'
+              : `different projects still fit. ${plural(questions, 'big question is', 'big questions are')} open.`}
           </p>
         </div>
       </div>

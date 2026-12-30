@@ -2,8 +2,8 @@
 export function PlainQuotation() {
   return (
     <div aria-hidden="true" className="plain-only">
-      <p className="text-2xl">Quotation</p>
-      <table className="mt-4 w-full border-collapse text-left text-lg">
+      <p data-plain-item className="text-2xl">Quotation</p>
+      <table data-plain-item className="mt-4 w-full border-collapse text-left text-lg">
         <thead><tr className="bg-[#4472c4] text-white"><th className="px-3 py-2 font-normal">Item</th><th className="px-3 py-2 text-right font-normal">Price</th></tr></thead>
         <tbody>
           {['Website', 'Modern', '5 pages', 'Quickly'].map((item, index) => (

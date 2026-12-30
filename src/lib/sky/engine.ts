@@ -24,13 +24,15 @@ interface Shape {
   gap: number;
   /** The size the text had when it was measured. Text that is hidden, or changes size, has to be measured again. */
   width: number;
+  /** Where the text is on the screen in this frame. */
+  box: DOMRect | null;
   changedAt: number;
   isVisible: boolean;
 }
 
 interface Star {
   x: number; y: number; vx: number; vy: number;
-  size: number; depth: number; phase: number; tone: Tone; glow: number;
+  size: number; depth: number; phase: number; tone: number; glow: number;
   shape: Shape | null; point: number; fallsUntil: number;
   /** A free star's place in space. The screen position follows from it: the smaller the distance, the closer the star. */
   worldX: number; worldY: number; distance: number; homeX: number; homeY: number;
@@ -40,6 +42,8 @@ interface Star {
 
 const COLOURS: Record<Tone, Triple> = { white: [235, 242, 255], amber: [255, 181, 71], sky: [127, 220, 255], rose: [255, 110, 135], leaf: [111, 232, 160] };
 const TONES = Object.keys(COLOURS) as Tone[];
+const WHITE = TONES.indexOf('white');
+const SKY = TONES.indexOf('sky');
 const TONE_NUMBERS = new Float32Array(TONES.flatMap((tone) => COLOURS[tone].map((part) => part / 255)));
 const STARS_ON_LARGE_SCREEN = 3800;
 const STARS_ON_PHONE = 1800;
@@ -62,6 +66,8 @@ class Sky {
   /** How every star looks in this frame: x, y, half length, half width, angle, tone, strength, 1 for a streak. */
   private readonly looks = new Float32Array(MOST_STARS * NUMBERS_EACH);
   private work = 0;
+  /** How much of the speed and the glow is left after this frame. The same for all stars, so it is worked out once. */
+  private readonly left = { held: 1, free: 1, falling: 1, glow: 1 };
   private shapes = new Set<Shape>();
   private width = 0;
   private height = 0;
@@ -111,7 +117,7 @@ class Sky {
 
   /** Gathers stars into the text of an element. Returns a function that lets them go. */
   add(element: HTMLElement, text: string, tone: Tone, behaviour: Behaviour): () => void {
-    const shape: Shape = { element, text, tone, behaviour, points: [], gap: 3, width: 0, changedAt: performance.now(), isVisible: false };
+    const shape: Shape = { element, text, tone, behaviour, points: [], gap: 3, width: 0, box: null, changedAt: performance.now(), isVisible: false };
     this.shapes.add(shape);
     if (this.isRunning) this.measure(shape);
     return () => {
@@ -136,7 +142,7 @@ class Sky {
       const speed = 3 + Math.random() * 13;
       star.vx = Math.cos(angle) * speed;
       star.vy = Math.sin(angle) * speed;
-      star.tone = tone;
+      star.tone = TONES.indexOf(tone);
       star.glow = 1;
     }
   }
@@ -148,7 +154,7 @@ class Sky {
     return {
       homeX, homeY, x: homeX, y: homeY, vx: 0, vy: 0, depth, phase: Math.random() * 6.28, distance, fade,
       worldX: (homeX - this.width / 2) * distance, worldY: (homeY - this.height * 0.46) * distance,
-      size: 1.3 + depth * 2.6, tone: Math.random() < 0.14 ? 'sky' : 'white', glow: 0, shape: null, point: 0, fallsUntil: 0,
+      size: 1.3 + depth * 2.6, tone: Math.random() < 0.14 ? SKY : WHITE, glow: 0, shape: null, point: 0, fallsUntil: 0,
     };
   }
 
@@ -211,6 +217,7 @@ class Sky {
     const count = Math.min(shape.points.length, free.length);
     const stride = free.length / Math.max(count, 1);
     const order = shape.points.map((_, position) => position);
+    const tone = TONES.indexOf(shape.tone);
     for (let index = order.length - 1; index > 0; index--) {
       const other = Math.floor(Math.random() * (index + 1));
       [order[index], order[other]] = [order[other]!, order[index]!];
@@ -220,7 +227,7 @@ class Sky {
       star.shape = shape;
       star.point = order[index]!;
       star.fallsUntil = 0;
-      star.tone = shape.points[star.point]!.isEdge && shape.tone === 'amber' ? 'white' : shape.tone;
+      star.tone = shape.points[star.point]!.isEdge && shape.tone === 'amber' ? WHITE : tone;
     }
   }
 
@@ -253,7 +260,10 @@ class Sky {
     if (scrolled < this.height) this.speed = Math.max(this.speed, Math.min(0.22, scrolled / 260));
     this.waterline = sea.waterline;
 
-    const boxes = new Map<Shape, DOMRect>();
+    this.left.held = 0.76 ** pace;
+    this.left.free = 0.94 ** pace;
+    this.left.falling = 0.985 ** pace;
+    this.left.glow = 0.975 ** pace;
     for (const shape of this.shapes) {
       if (Math.abs(shape.element.offsetWidth - shape.width) > 1) this.measure(shape);
       const box = shape.element.getBoundingClientRect();
@@ -262,12 +272,12 @@ class Sky {
       const isBroken = shape.behaviour === 'shatter' && age > SHATTER_AFTER_MS;
       if (isOnScreen && !shape.isVisible && !isBroken && shape.points.length > 0) { shape.isVisible = true; this.gather(shape); }
       if ((!isOnScreen || isBroken) && shape.isVisible) { shape.isVisible = false; this.letGo(shape, isBroken ? 9 : 2, isBroken); }
-      boxes.set(shape, box);
+      shape.box = box;
     }
-    this.stars.forEach((star, index) => {
-      this.move(star, boxes, now, pace);
-      this.look(star, now, index * NUMBERS_EACH);
-    });
+    for (let index = 0; index < this.stars.length; index++) {
+      this.move(this.stars[index]!, now, pace);
+      this.look(this.stars[index]!, now, index * NUMBERS_EACH);
+    }
     this.keepUp(elapsed, performance.now() - start);
 
     sea.frame(now, elapsed, this.looks, this.stars.length, TONE_NUMBERS);
@@ -275,8 +285,9 @@ class Sky {
     if (!sea.isRunning) this.paint();
   };
 
-  private move(star: Star, boxes: Map<Shape, DOMRect>, now: number, pace: number) {
-    const box = star.shape && boxes.get(star.shape);
+  private move(star: Star, now: number, pace: number) {
+    const { left } = this;
+    const box = star.shape?.box;
     if (star.shape && box) {
       const point = star.shape.points[star.point];
       if (!point) { star.shape = null; return; }
@@ -285,12 +296,11 @@ class Sky {
       const goalY = box.top + point.y + Math.cos(now / 510 + star.phase * 5) * unrest;
       star.vx += (goalX - star.x) * 0.052 * pace;
       star.vy += (goalY - star.y) * 0.052 * pace;
-      const drag = 0.76 ** pace;
-      star.vx *= drag;
-      star.vy *= drag;
+      star.vx *= left.held;
+      star.vy *= left.held;
     } else if (star.fallsUntil > now) {
       star.vy += 0.34 * pace;
-      star.vx *= 0.985 ** pace;
+      star.vx *= left.falling;
     } else {
       if (star.fallsUntil) { Object.assign(star, this.newStar(1, 0)); return; }
       star.distance -= (DRIFT + this.speed * FULL_SPEED) * pace;
@@ -303,19 +313,19 @@ class Sky {
       star.homeX = homeX;
       star.homeY = homeY;
       star.fade = Math.min(1, star.fade + 0.02 * pace);
-      const drag = 0.94 ** pace;
-      star.vx *= drag;
-      star.vy *= drag;
+      star.vx *= left.free;
+      star.vy *= left.free;
       star.vx += (star.homeX - star.x) * 0.0014 * pace;
       star.vy += (star.homeY - star.y) * 0.0014 * pace;
-      star.glow *= 0.975 ** pace;
-      if (star.glow < 0.05 && star.tone !== 'white' && star.tone !== 'sky') star.tone = 'white';
+      star.glow *= left.glow;
+      if (star.glow < 0.05 && star.tone !== WHITE && star.tone !== SKY) star.tone = WHITE;
     }
 
     const awayX = star.x - this.cursor.x;
     const awayY = star.y - this.cursor.y;
-    const distance = Math.hypot(awayX, awayY);
-    if (distance < CURSOR_REACH && distance > 0.1) {
+    const square = awayX * awayX + awayY * awayY;
+    if (square < CURSOR_REACH * CURSOR_REACH && square > 0.01) {
+      const distance = Math.sqrt(square);
       const push = (1 - distance / CURSOR_REACH) * 3.2 * pace;
       star.vx += (awayX / distance) * push;
       star.vy += (awayY / distance) * push;
@@ -353,7 +363,7 @@ class Sky {
       const before = star.distance + this.speed * 0.075;
       const alongX = star.worldX / star.distance - star.worldX / before;
       const alongY = star.worldY / star.distance - star.worldY / before;
-      const length = Math.hypot(alongX, alongY);
+      const length = Math.sqrt(alongX * alongX + alongY * alongY);
       if (length > 3) {
         isStreak = 1;
         halfLength = length / 2;
@@ -365,8 +375,9 @@ class Sky {
       }
     }
     if (!isStreak) {
-      const stretch = Math.min(5, 1 + Math.hypot(star.vx, star.vy) * 0.11);
-      if (stretch > 1.5) {
+      const speed = star.vx * star.vx + star.vy * star.vy;
+      if (speed > 21) {
+        const stretch = Math.min(5, 1 + Math.sqrt(speed) * 0.11);
         angle = Math.atan2(star.vy, star.vx);
         halfLength = size * stretch * 0.75;
         halfWidth = size / 2;
@@ -379,7 +390,7 @@ class Sky {
     looks[at + 2] = halfLength;
     looks[at + 3] = halfWidth;
     looks[at + 4] = angle;
-    looks[at + 5] = TONES.indexOf(star.tone);
+    looks[at + 5] = star.tone;
     looks[at + 6] = Math.min(1, strength);
     looks[at + 7] = isStreak;
   }
