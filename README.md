@@ -69,7 +69,7 @@ Results, including what went wrong, are in [docs/TESTING.md](docs/TESTING.md). H
 - The interface is in English.
 - The client cannot answer on a page of their own yet. You copy the questions and enter the replies.
 - Anyone with a saved link can open and edit that brief. There are no accounts.
-- The limit on requests per visitor is kept in memory, so on a serverless host it slows abuse down but does not stop it.
+- Without a database (`DATABASE_URL`), the limit on requests per visitor is kept in memory, so on a serverless host it counts separately per server copy. With Postgres configured, the limit is shared across server copies using a hashed visitor ID.
 - It does not suggest a price. That would be a guess.
 
 ## Next: the three improvements for Round 3
@@ -83,7 +83,7 @@ After that: a Hindi interface, then other Indian languages.
 ## Privacy and security
 
 - Pasted text goes to Google's Gemini when AI reading is on. Google says free-tier text may be used to improve its products, and the page tells people to leave out private details.
-- Nothing is stored on the server unless someone presses Save. Saved briefs use long random links, can be deleted at any time, and are removed after 90 days without changes.
+- Nothing from a message is stored on the server unless someone presses Save. For rate limiting, a hashed visitor ID (HMAC of the IP, never the raw IP) is kept in Postgres and deleted once the 10-minute window expires. Saved briefs use long random links, can be deleted at any time, and are removed after 90 days without changes.
 - Text inside a message is data, never an order. Attempts to steer the AI are crossed out, and nothing next to them can be Confirmed.
 - Keys stay on the server. Logs say whether the AI answered, never what was pasted.
 - No accounts, ads or trackers.

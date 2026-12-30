@@ -23,10 +23,10 @@ export async function POST(request: Request) {
   }
 
   const visitor = visitorOf(request);
-  if (!isAllowed(visitor, 'review', REVIEWS_PER_WINDOW, WINDOW_MS)) return errorResponse(429, 'That is a lot of reviews in a short time. Try again in a few minutes.');
+  if (!(await isAllowed(visitor, 'review', REVIEWS_PER_WINDOW, WINDOW_MS))) return errorResponse(429, 'That is a lot of reviews in a short time. Try again in a few minutes.');
 
   if (!body.data.useAi) return dataResponse(reviewRequest(message, null));
-  if (!isAllowed(visitor, 'ai', AI_REVIEWS_PER_WINDOW, WINDOW_MS)) {
+  if (!(await isAllowed(visitor, 'ai', AI_REVIEWS_PER_WINDOW, WINDOW_MS))) {
     return dataResponse(reviewRequest(message, null, 'You have used the AI many times in a few minutes.'));
   }
   const { reading, reason } = await readWithAi(message);
