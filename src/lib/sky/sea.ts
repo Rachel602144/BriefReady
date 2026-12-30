@@ -60,6 +60,7 @@ class Sea {
   private looksUpFrom = 0;
   /** The finished brief on the page. The horizon follows its top edge. */
   private page: HTMLElement | null = null;
+  private readonly words = new Set<HTMLElement>();
 
   /** True once the graphics card is ready. Until then, and wherever it never is, the stars are drawn the simple way. */
   get isRunning() { return this.painter?.state === 'ready'; }
@@ -118,6 +119,12 @@ class Sea {
 
   /** How far down the page the camera starts to look up into the stars. On the first page that is the very top. */
   lookUpFrom(scroll: number) { this.looksUpFrom = scroll; }
+
+  /** Words the sun must stay below, so nobody has to read against the light. Returns a function that ends it. */
+  keepClear(words: HTMLElement): () => void {
+    this.words.add(words);
+    return () => { this.words.delete(words); };
+  }
 
   /** Stands a sheet of the page in the water, with the sun behind its top edge. Null gives the view back. */
   present(page: HTMLElement | null) { this.page = page; }
@@ -194,15 +201,22 @@ class Sea {
     const isNarrow = wide < 1;
     const reach = LENS * Math.max(wide, 0.62);
     const isSceneOnly = this.count === null && !this.isFlying;
-    const level = isSceneOnly ? (isNarrow ? -0.78 : -0.66) : isNarrow ? -0.42 : this.count === 1 ? -0.31 : -0.24;
+    // In a low window the number and its line need more of the sky.
+    const level = isSceneOnly ? (isNarrow ? -0.78 : -0.66) : isNarrow ? -0.42 : (this.count === 1 ? -0.31 : -0.24) - (innerHeight < 760 ? 0.15 : 0);
     const up = Math.min(1, Math.max(0, scrollY - this.looksUpFrom) / (innerHeight * 0.8));
     if (this.page) {
       const edge = this.page.getBoundingClientRect().top + innerHeight * 0.045;
       return { shift: [isNarrow ? 0.42 : 0.36, Math.min(1.25, Math.max(-0.7, 1 - (2 * edge) / innerHeight))], lens: [reach, reach / wide] };
     }
     // The brief is ready: the sun comes up again under the last question.
-    if (up > 0.6 && this.count === 1 && moodNow() === 'safe') return { shift: [isNarrow ? 0 : -0.52, isNarrow ? -1.1 : -0.5], lens: [reach, reach / wide] };
+    if (up > 0.6 && this.count === 1 && moodNow() === 'safe') return { shift: [isNarrow ? 0 : -0.52, isNarrow ? -1.1 : this.belowTheWords(-0.5)], lens: [reach, reach / wide] };
     return { shift: [isNarrow || isSceneOnly ? 0 : 0.36, level - up * 1.08], lens: [reach, reach / wide] };
+  }
+
+  /** The horizon for a wide screen, or a lower one when words are in the way of the sun and the top of the last sheet. */
+  private belowTheWords(level: number) {
+    const lowest = Math.max(0, ...[...this.words].map((words) => words.getBoundingClientRect().bottom).filter((bottom) => bottom < innerHeight));
+    return Math.max(-0.92, Math.min(level, 1 - 2 * (lowest / innerHeight + 0.115)));
   }
 
   private move(seconds: number, now: number) {

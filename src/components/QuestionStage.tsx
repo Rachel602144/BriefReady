@@ -6,6 +6,7 @@ import type { BriefChanges } from '@/lib/brief/changes';
 import { questionAsText, questionsAsMessage } from '@/lib/brief/exportBrief';
 import type { Review } from '@/lib/review/types';
 import { sky } from '@/lib/sky/engine';
+import { sea } from '@/lib/sky/sea';
 import { CopyButton } from './CopyButton';
 import { PRIORITY_NAMES, QuestionList } from './QuestionList';
 import { StarText } from './StarText';
@@ -45,6 +46,9 @@ export function QuestionStage({ review, changes, isHidden, onAnswer, onTurnTo }:
     hasMovedOn.current = false;
     heading.current?.focus({ preventScroll: true });
   }, [current?.id]);
+  const isFinished = current === null && !isList;
+  const lastWords = useRef<HTMLDivElement>(null);
+  useEffect(() => (isFinished && !isHidden && lastWords.current ? sea.keepClear(lastWords.current) : undefined), [isFinished, isHidden]);
   const { count } = possibleProjects(review, changes);
   const state = verdict(review, changes).verdict;
 
@@ -140,7 +144,7 @@ export function QuestionStage({ review, changes, isHidden, onAnswer, onTurnTo }:
           </div>
         </div>
       ) : (
-        <div className="mt-6">
+        <div ref={lastWords} className="mt-6">
           <h3 ref={heading} tabIndex={-1} className="font-display focus-in text-2xl outline-none sm:text-3xl">Nothing is left to ask.</h3>
           <p className="mt-2 text-lg text-mist">Read the brief once, send it to the client, and give your price.</p>
           <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">

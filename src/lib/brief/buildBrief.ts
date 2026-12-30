@@ -1,4 +1,5 @@
 import { contradictionOf } from '@/lib/review/conflicts';
+import { NEEDS_THE_QUOTE } from '@/lib/review/questions';
 import { PROJECT_TYPE_LABEL } from '@/lib/review/topics';
 import type { Review, ReviewConflict, ReviewPoint, ReviewQuestion } from '@/lib/review/types';
 import type { BriefChanges, BriefSectionId } from './changes';
@@ -98,10 +99,10 @@ function lineFor(point: ReviewPoint, review: Review, changes: BriefChanges): Bri
   const edited = changes.edits[id];
   if (edited !== undefined) return { id, label: point.label, value: edited, source: 'edited' };
 
-  const answer = changes.answers[`question-${id}`]?.trim();
-  if (answer) return { id, label: point.label, value: answer, source: 'answer' };
-
   const words = point.quotes.map((quote) => quote.text);
+  const answer = changes.answers[`question-${id}`]?.trim();
+  if (answer) return { id, label: point.label, value: NEEDS_THE_QUOTE.has(answer) && words.length > 0 ? `${quoted(words)}. ${answer}` : answer, source: 'answer' };
+
   const contradiction = contradictionOf(point, review.conflicts);
   if (contradiction) {
     // One line for the whole contradiction, never the same label twice.

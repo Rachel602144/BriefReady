@@ -38,6 +38,9 @@ describe('the brief', () => {
     expect(line(brief, 'scope_size')).toMatchObject({ value: '5 pages and a menu', source: 'edited' });
     expect(line(brief, 'added-1')).toMatchObject({ source: 'added' });
     expect(bakery).toEqual(before);
+    // "Yes, that is the most" says nothing on its own, so the amount it is about stays next to it.
+    const logo = reviewRequest('I need a logo for my cafe. Budget is around 8k.', null);
+    expect(line(buildBrief(logo, { ...NO_CHANGES, answers: { 'question-budget': 'Yes, that is the most' } }), 'budget')).toMatchObject({ value: '“Budget is around 8k”. Yes, that is the most', source: 'answer' });
   });
   it('keeps a contradiction open until the client answers', () => {
     const salon = reviewRequest('I want a single page website for my salon. It should have 5 pages.', null);

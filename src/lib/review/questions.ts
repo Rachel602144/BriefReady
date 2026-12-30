@@ -6,6 +6,12 @@ import { findVagueWords } from './vagueWords';
 
 const PRIORITY_ORDER: Record<Priority, number> = { critical: 0, important: 1, optional: 2 };
 
+const ABOUT_AN_ESTIMATED_BUDGET = ['Yes, that is the most', 'It can go a little higher', 'It should be less'];
+const ABOUT_AN_ESTIMATED_AMOUNT = ['Exactly that many', 'A few more', 'I will send the full list'];
+const ABOUT_A_MOVING_BUDGET = ['Only the amount I wrote', 'Up to a quarter more', 'Up to double'];
+/** "Yes, that is the most" means nothing without the amount. In the brief, these answers stand next to the client's words. */
+export const NEEDS_THE_QUOTE: ReadonlySet<string> = new Set([...ABOUT_AN_ESTIMATED_BUDGET, ...ABOUT_AN_ESTIMATED_AMOUNT, ...ABOUT_A_MOVING_BUDGET]);
+
 /** An AI question is used only if a client could really answer it: one question, three different short choices. */
 function usableQuestion(suggested: SuggestedQuestion | undefined): SuggestedQuestion | null {
   if (!suggested) return null;
@@ -45,7 +51,7 @@ export function writeQuestions(
         return {
           id: `question-${point.id}`, pointId: point.id, priority: topicPriority(projectType, 'budget'),
           question: `You wrote “${point.quotes[0].text}”. What is the most you can spend?`, whyItMatters: point.reason,
-          choices: ['Only the amount I wrote', 'Up to a quarter more', 'Up to double'],
+          choices: ABOUT_A_MOVING_BUDGET,
         };
       }
       const estimate = point.status === 'unclear' ? point.quotes.find((quote) => /\d/.test(quote.text))?.text : undefined;
@@ -55,7 +61,7 @@ export function writeQuestions(
           id: `question-${point.id}`, pointId: point.id, priority: topicPriority(projectType, point.topic),
           question: isBudget ? `You wrote “${estimate}”. Is that the most you can spend?` : `You wrote “${estimate}”. What is the highest number I should plan for?`,
           whyItMatters: point.reason,
-          choices: isBudget ? ['Yes, that is the most', 'It can go a little higher', 'It should be less'] : ['Exactly that many', 'A few more', 'I will send the full list'],
+          choices: isBudget ? ABOUT_AN_ESTIMATED_BUDGET : ABOUT_AN_ESTIMATED_AMOUNT,
         };
       }
       const fromAi = usableQuestion(suggested.find((question) => question.topic === point.topic));
