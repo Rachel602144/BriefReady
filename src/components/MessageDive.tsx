@@ -90,9 +90,14 @@ export function MessageDive() {
       if (!tableBox.current || !bubble.current) return;
       const { offsetWidth: width, offsetHeight: height } = tableBox.current;
       setTable({ width, height, messageBottom: bubble.current.offsetTop + bubble.current.offsetHeight });
-      setKnots(Object.fromEntries([...bubble.current.querySelectorAll<HTMLElement>('[data-proof]')].map((words) => (
-        [words.dataset.proof!, { x: bubble.current!.offsetLeft + words.offsetLeft + words.offsetWidth / 2, y: bubble.current!.offsetTop + words.offsetTop + words.offsetHeight }]
-      ))));
+      // Words can wrap. The line then starts at their last part.
+      const frame = bubble.current.getBoundingClientRect();
+      const toPixels = bubble.current.offsetWidth / frame.width;
+      const { offsetLeft, offsetTop } = bubble.current;
+      setKnots(Object.fromEntries([...bubble.current.querySelectorAll<HTMLElement>('[data-proof]')].map((words) => {
+        const part = [...words.getClientRects()].at(-1)!;
+        return [words.dataset.proof!, { x: offsetLeft + (part.left + part.width / 2 - frame.left) * toPixels, y: offsetTop + (part.bottom - frame.top) * toPixels }];
+      })));
     };
     measure();
     const observer = new ResizeObserver(measure);
