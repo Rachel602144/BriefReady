@@ -95,7 +95,8 @@ const COUNT_PATTERNS = [
   /\b(?:single[- ]page|one[- ]pager?)\b/gi,
 ];
 /** In design work "a few options" is the size of the job, and nobody knows how many that is. */
-const LOOSE_COUNT_PATTERN = /\b(?:a (?:few|couple of)|few|some|several|multiple|many|different) (?:(?:different|nice|good|design|logo|unique) )*(?:options?|designs?|concepts?|versions?|variations?|samples?|drafts?)\b/gi;
+const LOOSE_COUNT = '\\b(?:a (?:few|couple of)|few|some|several|multiple|many|different) (?:(?:different|nice|good|design|logo|unique) )*(?:options?|designs?|concepts?|versions?|variations?|samples?|drafts?)\\b';
+export const isLooseCount = (words: string) => new RegExp(LOOSE_COUNT, 'i').test(words);
 const WHERE_USED_PATTERN = /\b(?:us(?:e[ds]?|ing)|put|print(?:ed)?|show[ns]?) (?:(?:it|them|this|that|the \w+) )?(?:on|in|for|at|as) [^.;!?\n]{2,90}?(?=[.;!?\n]|$|,? (?:and |but )?(?:i|we|it|no|please|(?:my |our )?budget)\b)/gi;
 const APPROXIMATE = /\b(?:about|around|approx(?:imately)?|roughly|maybe|some|nearly|at least|up ?to|minimum|kam se kam|lagbhag)\s+$/i;
 
@@ -186,7 +187,7 @@ export function readWithRules(message: string, knownType?: ProjectType): ReaderR
     }
   }
   if (projectType === 'design') {
-    for (const match of message.matchAll(LOOSE_COUNT_PATTERN)) points.push(suggestion('scope_size', 'Amount of work', match[0], { isVague: true, reason: 'This is not a number, and every extra design is extra work.' }));
+    for (const match of message.matchAll(new RegExp(LOOSE_COUNT, 'gi'))) points.push(suggestion('scope_size', 'Amount of work', match[0], { isVague: true, reason: 'This is not a number, and every extra design is extra work.' }));
     for (const match of message.matchAll(WHERE_USED_PATTERN)) if (saysWhereItIsUsed(match[0])) points.push(suggestion('file_formats', 'Where it will be used', match[0]));
   }
   if (projectType === 'video') {

@@ -168,6 +168,11 @@ describe('mistakes the real AI made', () => {
       ['Type of project', 'confirmed', 'logo for my cafe'], ['Where it will be used', 'confirmed', 'use it on the shop sign and on Instagram'],
       ['Number of designs', 'unclear', 'a few options'], ['Delivery date', 'unclear', 'before we open'],
     ]);
+    // Another model filed the same words under where a logo "must run", and the options under what is delivered. Each fact is listed once.
+    const again = review('I need a logo for my cafe. Please send a few options. We will use it on the shop sign and on Instagram.', 'design', [
+      point('deliverable', 'Logo for cafe', 'logo for my cafe'), point('deliverable', 'A few options', 'send a few options', { isVague: true }), point('platforms', 'Where it must run', 'shop sign and on Instagram'),
+    ]);
+    expect(again.points.filter(({ quotes }) => quotes.length > 0).map(({ label, status }) => [label, status])).toEqual([['Logo for cafe', 'confirmed'], ['Where it will be used', 'confirmed'], ['Number of designs', 'unclear']]);
     expect(review('Send me the logo as PNG and SVG.', 'design', []).points.find(({ topic }) => topic === 'file_formats')).toMatchObject({ label: 'File formats', status: 'confirmed' });
     expect(review('Scrape 500 prices daily and put in google sheet. How soon can you do?', 'automation', []).points.filter(({ status }) => status !== 'missing').map(({ topic }) => topic)).not.toEqual(expect.arrayContaining(['launch_date']));
   });

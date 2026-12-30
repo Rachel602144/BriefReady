@@ -23,7 +23,9 @@ const PLACE = /\b(?:instagram|facebook|whats ?app|linkedin|youtube|social media|
 const IS_USED = /\b(?:us(?:e[ds]?|ing)|put|print(?:ed)?|show[ns]?|goes|for)\b/i;
 const IS_OWNED = /\b(?:rights?|licen[cs]es?|own(?:s|ed|ership)?|copyright|exclusive(?:ly)?)\b/i;
 /** "Use it on the shop sign" says where a design is used. It does not say who owns it. */
-export const saysWhereItIsUsed = (words: string) => PLACE.test(words) && IS_USED.test(words) && !IS_OWNED.test(words);
+export const saysWhereItIsUsed = (words: string) => namesAPlace(words) && IS_USED.test(words);
+/** For a topic that is about places anyway, the place alone is enough. */
+export const namesAPlace = (words: string) => PLACE.test(words) && !IS_OWNED.test(words);
 
 const CUES: Partial<Record<TopicId, { about: string; words: RegExp }>> = {
   audience: { about: 'who it is for', words: /customer|client|user|people|student|parent|member|teacher|patient|visitor|reader|viewer|audience|buyer|guest|donor|farmer|employee|staff|team|compan|business|owner|adult|teen|child|kids?|famil|women|men\b|girl|boy|senior|tourist|couple|age[ds]?\b|professionals|freelancer|\bfor (?:the )?[a-z]+s\b/i },

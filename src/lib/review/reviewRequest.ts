@@ -1,10 +1,10 @@
-import { saysWhereItIsUsed } from './claimCheck';
+import { namesAPlace, saysWhereItIsUsed } from './claimCheck';
 import { contradictionOf, findConflicts } from './conflicts';
 import { checkSuggestion, type CheckedPoint } from './evidenceGate';
 import { findInstructionAttempts, followsInstructionAttempt } from './instructionGuard';
 import { writeQuestions } from './questions';
 import { numbersIn, spansOverlap } from './quotes';
-import { readWithRules } from './rulesReader';
+import { isLooseCount, readWithRules } from './rulesReader';
 import { CHECKLISTS, MANY_PER_REQUEST, TOPIC_CATEGORY, topicText } from './topics';
 import type { BlockedSuggestion, ProjectType, QuoteSpan, ReaderResult, Review, ReviewConflict, ReviewPoint, SuggestedPoint, TopicId } from './types';
 
@@ -113,7 +113,16 @@ function withIds(points: CheckedPoint[]): ReviewPoint[] {
 /** Only these ship things to people. In a script, "put it in a Google sheet" is a feature and not a delivery. */
 const SHIPS_THINGS: ReadonlySet<ProjectType> = new Set<ProjectType>(['online_store', 'website', 'mobile_app', 'web_app']);
 const IS_A_LENGTH = /\d|\b(?:sec|min|hour|short|long|half)/i;
-const ABOUT_THE_USE: ReadonlySet<TopicId> = new Set<TopicId>(['usage_rights', 'platforms', 'integrations', 'audience', 'constraint', 'feature']);
+/**
+ * A logo does not run anywhere. For design work, "on Instagram" says where it is used, and "a few options" is the size of the job,
+ * whatever the AI files them under. Without this, the same words would be listed twice.
+ */
+function designTopic({ topic, quote, isExclusion }: SuggestedPoint): TopicId {
+  if (isExclusion) return topic;
+  if (['deliverable', 'feature', 'constraint', 'revisions'].includes(topic) && isLooseCount(quote)) return 'scope_size';
+  if (['usage_rights', 'platforms', 'integrations', 'audience'].includes(topic) && namesAPlace(quote)) return 'file_formats';
+  return ['constraint', 'feature'].includes(topic) && saysWhereItIsUsed(quote) ? 'file_formats' : topic;
+}
 /** Only videos have a length. An AI that files "quickly" under length means the deadline. */
 function withRightTopics(reading: AiReading, projectType: ProjectType): ReaderResult {
   const meansDeadline = (topic: TopicId, words: string) => topic === 'duration' && (projectType !== 'video' || !IS_A_LENGTH.test(words));
@@ -121,7 +130,7 @@ function withRightTopics(reading: AiReading, projectType: ProjectType): ReaderRe
     ...reading.result,
     points: reading.result.points.map((point) => {
       if (meansDeadline(point.topic, point.quote)) return { ...point, topic: 'launch_date' as const };
-      if (projectType === 'design' && !point.isExclusion && ABOUT_THE_USE.has(point.topic) && saysWhereItIsUsed(point.quote)) return { ...point, topic: 'file_formats' as const };
+      if (projectType === 'design') return { ...point, topic: designTopic(point) };
       return point.topic === 'delivery' && !SHIPS_THINGS.has(projectType) ? { ...point, topic: 'feature' as const } : point;
     }),
     questions: reading.result.questions.map((question) => (projectType !== 'video' && question.topic === 'duration' ? { ...question, topic: 'launch_date' as const } : question)),
