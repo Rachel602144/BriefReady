@@ -158,6 +158,9 @@ float bar(float value, float low, float high, float soft) { return smoothstep(lo
 float toLine(vec2 p, vec2 a, vec2 b) { vec2 way = b - a; return length(p - a - way * clamp(dot(p - a, way) / dot(way, way), 0.0, 1.0)); }
 void main() {
   if (vHeight < 0.0 || vLight < 0.01) discard;
+  // Smooth edges, worked out here. Asking the graphics card for smooth edges everywhere costs four times the memory.
+  vec2 toEdge = min(vUv, 1.0 - vUv) / fwidth(vUv);
+  float cover = clamp(min(toEdge.x, toEdge.y), 0.0, 1.0) * clamp(vHeight / fwidth(vHeight), 0.0, 1.0) * smoothstep(0.0, 0.2, vLight);
   vec3 paper = vec3(1.0, 0.94, 0.82) * vShade * (0.93 + 0.07 * noise(vUv * 60.0));
   vec2 soft = fwidth(vUv) + 0.0005;
   float softLine = soft.y / 0.082;
@@ -184,9 +187,9 @@ void main() {
   float low = smoothstep(0.0, 0.5, vHeight);
   vec3 lit = paper * (0.2 + 1.35 * vLight) * (0.45 + 0.55 * low) + uSun * 0.1 * vLight + uHorizon * 0.1 * (1.0 - vLight);
   lit = mix(lit, uMid + uHorizon * 0.55, 1.0 - exp(-max(vFar - 6.0, 0.0) * 0.024));
-  if (uIsPicture > 0.5) { colour = vec4(lit, 1.0) * smoothstep(0.0, 0.2, vLight); return; }
+  if (uIsPicture > 0.5) { colour = vec4(lit, 1.0) * cover; return; }
   lit = 1.0 - exp(-lit * 2.3 * uLight);
-  colour = vec4(lit, smoothstep(0.0, 0.2, vLight));
+  colour = vec4(lit, cover);
 }`;
 
 /** The light around each sheet. */
@@ -194,8 +197,7 @@ export const HALO_SHAPE = `#version 300 es
 precision highp float;
 ${PLACE_SHEET}
 void main() {
-  vec2 corner = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
-  vUv = corner * 2.0 - 1.0;
+  vUv = vec2(gl_VertexID == 1 || gl_VertexID == 2 || gl_VertexID == 4, gl_VertexID == 2 || gl_VertexID == 4 || gl_VertexID == 5) * 2.0 - 1.0;
   vec3 world = aPlace.xyz + vec3(vUv.x * 1.9, 0.68 + vUv.y * 1.9, 0.0) * aPlace.w;
   vHeight = aPlace.y; vLight = aPose.z; vSeed = aPose.w;
   gl_Position = onScreen(world);

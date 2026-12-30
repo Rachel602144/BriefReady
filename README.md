@@ -23,6 +23,7 @@ Built for HackTheFuture, problem statement "BriefReady: Project Brief Review".
 - **"One rule the AI can't break."** Anyone can play a lying AI and watch the false claim shatter, or not. It runs the same code as the real review.
 - One question at a time, answered with a tap or the keys 1, 2 and 3, or all of them as a list.
 - The first page looks like any plain white page. Pick a price and it breaks into 81 pieces, one for each project the message could mean.
+- The pieces become 81 glowing sheets on a night sea. Every answer sinks the ones that no longer fit. When one is left, the sun comes up. It is drawn live with WebGL and our own code, no 3D library. Without a graphics card, on a slow computer or with reduced motion, the page works the same with a plain sky.
 - The stars carry meaning: a number breaks apart when projects are ruled out, a vague word never settles, and a lie shatters. With reduced motion switched on, the same page works with plain text.
 - Save a brief to a private link, open it on another device, and delete it.
 - If the AI is busy, slow or offline, built-in rules read the message instead, and the page says so.

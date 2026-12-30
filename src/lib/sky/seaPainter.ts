@@ -53,7 +53,7 @@ export class SeaPainter {
 
   static create(canvas: HTMLCanvasElement): SeaPainter | null {
     // Drawing this without a graphics card would make the page slow. The browser says no then, and the plain sky stays.
-    const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, failIfMajorPerformanceCaveat: true, powerPreference: 'high-performance' });
+    const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, failIfMajorPerformanceCaveat: true, powerPreference: 'high-performance' });
     return gl ? new SeaPainter(canvas, gl) : null;
   }
 
@@ -192,7 +192,7 @@ export class SeaPainter {
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE);
     this.use(programs.halo, scene, isMirrored);
-    gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, scene.sheetCount);
+    gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, scene.sheetCount);
     gl.enable(gl.DEPTH_TEST);
     if (isMirrored) gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); else gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     this.use(programs.sheet, scene, isMirrored);

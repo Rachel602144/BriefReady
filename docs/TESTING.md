@@ -1,18 +1,18 @@
 # Test results
 
-Last run: 29 December 2026. This page lists what failed as well as what passed.
+Last run: 31 December 2026. The messages through the real AI were sent on 29 December. This page lists what failed as well as what passed.
 
 ## Summary
 
 | Check | Result |
 |---|---|
 | Unit tests (Vitest) | 194 of 194 pass |
-| Browser tests (Playwright), 18 flows on a laptop and a phone size | 36 of 36 pass |
+| Browser tests (Playwright), 19 flows on a laptop and a phone size | 38 of 38 pass |
 | 30 new messages through the **real Gemini** on the live site, first run | 28 read by the AI, 2 by the backup rules. 103 of 120 Confirmed labels right, 17 wrong, 0 with words the client did not write |
 | 30 planned test requests, built-in rules | 30 of 30 as expected, 0 invented Confirmed points |
 | New messages on their **first** run, built-in rules | 4 of 12, then 4 of 12, then 4 of 10 fully as expected. 0 invented |
 | Accessibility (axe, WCAG 2.2 A and AA rules) | no problems found on 3 pages, at 2 sizes |
-| Speed of the moving sky, on a machine with no graphics card | about 57 frames a second after it lowered its own number of stars |
+| Drawing one frame of the sea, the sheets and the stars, on a laptop with Intel UHD Graphics | about 5 ms, of the 16 ms a frame may take |
 | Known vulnerabilities in what we ship (`npm audit --omit=dev`) | 0 |
 
 ## The real AI on the live site

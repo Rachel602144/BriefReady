@@ -81,15 +81,15 @@ src/lib/review    reading, evidence check, conflicts, questions. No network, no 
 src/lib/ai        talking to Gemini and checking the shape of its reply
 src/lib/brief     the brief, the verdict, the count, copying
 src/lib/server    database, request limits, responses
-src/lib/sky       the stars: our own canvas code, no library
+src/lib/sky       the stars and the sea: our own drawing code, no library
 src/components    the screens
 src/app           pages and API
 tests             unit, browser and message tests
 ```
 
-## The stars
+## The stars and the sea
 
-`src/lib/sky/engine.ts` keeps one canvas behind every page. `StarText` cuts any word or number into points and stars gather there. The real text always stays in the page, so screen readers, copying and tests work as normal, and it becomes visible again if the sky is off. The engine never decides anything. It draws what the review already says:
+`src/lib/sky/engine.ts` moves the stars behind every page. `StarText` cuts any word or number into points and stars gather there. The real text always stays in the page, so screen readers, copying and tests work as normal, and it becomes visible again if the sky is off. The engine never decides anything. It draws what the review already says:
 
 | Movement | Meaning |
 |---|---|
@@ -98,7 +98,16 @@ tests             unit, browser and message tests
 | forms, then shatters | a claim without proof |
 | bursts and forms a smaller number | projects ruled out by an answer |
 
-It drops stars when a computer is too slow, pauses in a hidden tab, and does not start for people who ask for less motion.
+The sea shows the same number as the page: one sheet of paper for every project that still fits.
+
+| File | Job |
+|---|---|
+| `sea.ts` | what the picture means: how many sheets, where they stand, when they sink, where the camera and the sun are |
+| `seaPainter.ts` | drawing it with WebGL 2 in three steps: the reflection, the water and sky, then sheets and stars in full sharpness |
+| `seaShaders.ts` | the programs that run on the graphics card. Water, light, paper and stars are all calculated, there are no image files |
+| `breakPage.ts` | the plain first page, and how it breaks into 81 pieces that land on the 81 sheets |
+
+It has to stay fast. The painter measures what the water costs on each graphics card and lowers only the sharpness of the water. If that is not enough, or there is no graphics card, the plain sky takes over and the stars are drawn on a normal canvas. Everything pauses in a hidden tab, and nothing starts for people who ask for less motion.
 
 ## Choices we made
 

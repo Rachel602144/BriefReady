@@ -35,6 +35,7 @@ class Sea {
   private palette: Palette = { ...PALETTES.calm! };
   private count: number | null = null;
   private isFlying = false;
+  private isShown = false;
   private landsAt = 0;
   private travel = 0;
   private pace = 0;
@@ -55,7 +56,7 @@ class Sea {
     if (!this.painter) return;
     const onResize = () => { if (this.isRunning) this.painter!.resize(); };
     const onMove = (event: PointerEvent) => { if (event.pointerType === 'mouse') this.pointerX = (event.clientX / innerWidth) * 2 - 1; };
-    const onLost = (event: Event) => { event.preventDefault(); this.painter = null; canvas.style.opacity = '0'; };
+    const onLost = (event: Event) => { event.preventDefault(); this.giveUp(); };
     addEventListener('resize', onResize);
     addEventListener('pointermove', onMove, { passive: true });
     canvas.addEventListener('webglcontextlost', onLost);
@@ -68,7 +69,14 @@ class Sea {
 
   stop() {
     this.stopListening?.();
+    this.giveUp();
+  }
+
+  /** Lets the plain sky, which is always there behind the sea, take over. */
+  private giveUp() {
     this.painter = null;
+    this.isShown = false;
+    delete document.documentElement.dataset.sea;
   }
 
   /** Called every frame, also before there is anything to draw, so the sea is ready when the first page breaks. */
@@ -112,8 +120,8 @@ class Sea {
     const { painter, canvas } = this;
     if (!painter || !canvas || painter.state === 'preparing') return;
     // Too much for this graphics card. The plain sky behind it takes over.
-    if (painter.state === 'failed') { canvas.style.opacity = '0'; this.painter = null; return; }
-    canvas.style.opacity = '1';
+    if (painter.state === 'failed') { this.giveUp(); return; }
+    if (!this.isShown) { this.isShown = true; document.documentElement.dataset.sea = 'on'; }
     this.move(Math.min(elapsed, 60) / 1000, now);
     const shown = this.sheets.filter((sheet) => sheet.light > 0.01).sort((first, second) => first.z - second.z);
     shown.forEach((sheet, index) => this.numbers.set([sheet.x, sheet.y, sheet.z, sheet.size, sheet.turn, sheet.lean, sheet.light, sheet.seed], index * NUMBERS_EACH));

@@ -45,7 +45,7 @@ const TONES = Object.keys(COLOURS) as Tone[];
 const WHITE = TONES.indexOf('white');
 const SKY = TONES.indexOf('sky');
 const TONE_NUMBERS = new Float32Array(TONES.flatMap((tone) => COLOURS[tone].map((part) => part / 255)));
-const STARS_ON_LARGE_SCREEN = 3800;
+const STARS_ON_LARGE_SCREEN = 3300;
 const STARS_ON_PHONE = 1800;
 /** Working out where every star goes may take this long per frame. The drawing itself is not counted. */
 const MOST_WORK_MS = 5;

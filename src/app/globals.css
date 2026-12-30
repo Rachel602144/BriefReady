@@ -88,6 +88,9 @@
 .sky { position: fixed; inset: 0; z-index: -1; background: #050817; }
 .sky-mood { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; }
 .sea { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease; }
+:root[data-sea='on'] .sea { opacity: 1; }
+/* Nobody can see the plain sky once the sea is there, so the browser need not draw it. */
+:root[data-sea='on'] .sky-mood { visibility: hidden; transition: visibility 0s 1.2s; }
 .sky-calm { opacity: 1; background: linear-gradient(180deg, #04050f 0%, #070c22 45%, #0d1a47 100%); }
 .sky-danger { background: radial-gradient(60rem 38rem at 76% 34%, rgb(140 22 54 / 0.5), transparent 70%), linear-gradient(180deg, #0a0309, #210613 55%, #34081c); }
 .sky-warn { background: radial-gradient(60rem 38rem at 76% 34%, rgb(150 88 12 / 0.38), transparent 70%), linear-gradient(180deg, #08050f, #1b0f2c 55%, #2c1639); }
