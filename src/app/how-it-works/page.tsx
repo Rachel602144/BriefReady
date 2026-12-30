@@ -48,7 +48,7 @@ export default function HowItWorksPage() {
         <li>To limit how many reviews one visitor can run, we keep a scrambled ID, never your IP address. IDs older than 10 minutes are deleted at the next review.</li>
         <li>Text inside a message is treated as data. If it tries to give the AI orders, it is crossed out and ignored.</li>
         <li>Our server logs say whether the AI answered. They never include what you pasted.</li>
-        <li>We used AI tools, mainly Claude and also Google Gemini, to help plan, write and test this project.</li>
+        <li>We used AI tools, mainly Claude, and also Google Gemini and Freebuff, to help plan, write and test this project.</li>
       </ul>
       <Link href="/" className="button-main mt-12">Review a message</Link>
     </div>

@@ -91,7 +91,7 @@ After that: a Hindi interface, then other Indian languages.
 ## AI, libraries and templates we used
 
 - **In the product:** Google Gemini, only to suggest points, questions and conflicts.
-- **To make the product:** Claude, by Anthropic, was used heavily. It helped plan the work and wrote a large part of the code, tests and documents, directed by the team. Eldo used Google Gemini for the request limit in the database.
+- **To make the product:** Claude, by Anthropic, was used heavily. It helped plan the work and wrote a large part of the code, tests and documents, directed by the team. Eldo used Google Gemini for the request limit in the database, and Ambuj used Freebuff, an AI coding tool, for the print button.
 - **Libraries:** Next.js, React, TypeScript, Tailwind CSS, Zod and node-postgres. For testing: Vitest, Playwright and axe-core.
 - **Fonts:** Unbounded and Hanken Grotesk, both under the SIL Open Font License.
 - **Templates:** none.
