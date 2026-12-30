@@ -77,7 +77,7 @@ Results, including what went wrong, are in [docs/TESTING.md](docs/TESTING.md). H
 
 ## Next: the three improvements for Round 3
 
-1. **81 to 1, as a live wall.** Today the possible projects are a number. Next they become cards you can compare, and each answer removes the ones that no longer fit.
+1. **81 to 1, as a live wall.** Today the 81 sheets on the sea all look alike. Next each one becomes a card you can read and compare, and every answer removes the ones that no longer fit.
 2. **A live client link.** The client answers by tapping on their own phone, with no app or account, and the brief updates. A history shows who decided what.
 3. **A scope change check.** Paste the client's next message after the brief is agreed, and see what is new, what changed and what contradicts it.
 
