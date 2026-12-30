@@ -30,9 +30,9 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
   const { count, questions } = possibleProjects(review, changes);
   useSheets(count);
   const texts = {
-    wait: { title: ['Don’t give', 'a price yet'], detail: `${plural(state.critical, 'critical answer is', 'critical answers are')} still missing.` },
-    almost: { title: ['Nearly ready', 'to price'], detail: `Nothing critical is open. ${plural(state.important, 'important answer', 'important answers')} would make it safer.` },
-    ready: { title: ['Ready', 'to price'], detail: 'Every critical and important question has an answer.' },
+    wait: { title: ['Don’t give', 'a price yet'], detail: `${plural(state.critical, 'critical answer is', 'critical answers are')} still missing.`, next: 'See what is missing' },
+    almost: { title: ['Nearly ready', 'to price'], detail: `Nothing critical is open. ${plural(state.important, 'important answer', 'important answers')} would make it safer.`, next: 'See what is still open' },
+    ready: { title: ['Ready', 'to price'], detail: 'Every critical and important question has an answer.', next: 'Go to the brief' },
   }[state.verdict];
 
   useEffect(() => {
@@ -43,11 +43,14 @@ export function MessageBand({ review, changes, activePointId, isReading, onSelec
 
   return (
     <section aria-labelledby="verdict">
-      <div className="wide grid content-center items-center gap-x-12 gap-y-6 pt-6 pb-10 sm:pt-10 lg:content-start lg:pt-[9dvh] lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
+      <div className="wide grid content-center items-center gap-x-12 gap-y-6 pt-6 pb-10 sm:pt-10 lg:content-start lg:pt-[5dvh] lg:min-h-[calc(100dvh-8.5rem)] lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
         <div>
-          <div role="status">
+          <div className="flex items-end justify-between gap-x-6 gap-y-5 max-sm:flex-col max-sm:items-start">
+          <div role="status" className="min-w-0">
             <h1 id="verdict" tabIndex={-1} key={state.verdict} className="headline outline-none"><Words accent={texts.title[1]} tone={state.verdict === 'ready' ? 'leaf' : 'amber'}>{texts.title[0]!}</Words></h1>
             <p className="mt-3 text-xl text-mist">{texts.detail}</p>
+          </div>
+          <a href={state.verdict === 'ready' ? '#brief' : '#review'} className="button-main min-h-12 shrink-0 px-6 text-lg">{texts.next}</a>
           </div>
           <div className="relative mt-7 overflow-hidden rounded-3xl rounded-bl-md panel">
             {isReading && <span aria-hidden="true" className="scan" />}

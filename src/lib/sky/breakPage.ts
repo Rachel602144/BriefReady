@@ -15,8 +15,11 @@ const SETTLED_MS = 2600;
 
 export const isPlain = () => document.documentElement.dataset.plain === 'on';
 
-/** Runs before the first paint, so nobody sees the page change its mind. Work in progress always opens straight away. */
-export const PLAIN_START_SCRIPT = `try{if(location.pathname==='/'&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!localStorage.getItem('briefready:last-review')&&!localStorage.getItem('briefready:draft'))document.documentElement.dataset.plain='on'}catch(e){}`;
+/**
+ * Runs before the first paint, so nobody sees the page change its mind. Work in progress always opens straight away.
+ * Programs that only take a picture of the page can't pick a price, so they get it without the opening.
+ */
+export const PLAIN_START_SCRIPT = `try{if(location.pathname==='/'&&!location.hash&&!navigator.webdriver&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&!localStorage.getItem('briefready:last-review')&&!localStorage.getItem('briefready:draft'))document.documentElement.dataset.plain='on'}catch(e){}`;
 
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 

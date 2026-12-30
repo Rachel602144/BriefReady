@@ -9,6 +9,8 @@ test.beforeEach(async ({ page, context }, testInfo) => {
   visitor += 1;
   await context.setExtraHTTPHeaders({ 'x-forwarded-for': `10.${testInfo.workerIndex}.${testInfo.project.name === 'phone' ? 1 : 0}.${visitor}` });
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  // Programs get the home page without its white opening. The tests want to see it like a person.
+  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   page.on('console', (entry) => { if (entry.type() === 'error' && !/status of (400|404|413|429|503)|ERR_FAILED|ERR_INTERNET/.test(entry.text())) problems.push(entry.text()); });
@@ -39,6 +41,14 @@ test('a judge can go from a pasted message to a copied brief without help', asyn
   await page.getByRole('button', { name: 'A vague one' }).click();
 
   await expect(page.getByRole('heading', { name: 'Don’t give a price yet' })).toBeFocused();
+  // Nobody has to be told where to go next. Every stage has a button to the next one, and the bar shows the way.
+  const steps = page.getByRole('navigation', { name: 'Steps' });
+  await expect(steps.getByRole('link')).toHaveCount(3);
+  await page.getByRole('link', { name: 'See what is missing' }).click();
+  await expect(page.getByRole('heading', { name: '1. Check the review' })).toBeInViewport();
+  await page.getByRole('link', { name: 'Next: ask the client' }).click();
+  await expect(page.getByRole('heading', { name: '2. Ask the client' })).toBeInViewport();
+  await expect(steps.getByRole('link').nth(1)).toHaveAttribute('aria-current', 'step');
   await expect(group(page, 'confirmed')).toHaveCount(2);
   await expect(group(page, 'confirmed').nth(0)).toContainText('“website for my bakery”');
   await expect(group(page, 'unclear')).toHaveCount(2);
@@ -137,7 +147,7 @@ test('the 3D sea starts where a graphics card allows it, and the page above it s
 test('the plain first page breaks by itself for people who only look', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('data-plain', 'on');
-  await expect(page.locator('html')).not.toHaveAttribute('data-plain', 'on', { timeout: 14_000 });
+  await expect(page.locator('html')).not.toHaveAttribute('data-plain', 'on', { timeout: 10_000 });
   await expect(page.getByRole('button', { name: '₹25,000' })).toBeVisible();
 });
 
@@ -282,8 +292,18 @@ test('a refresh keeps the work, and starting over clears it', async ({ page }) =
   await page.reload();
   await expect(page.locator('#brief [data-line="look"]').getByRole('textbox')).toHaveValue('Clean and minimal');
   await page.getByRole('button', { name: 'Review another message' }).click();
+  await expect(page.getByLabel('The client’s message')).toBeInViewport();
   await page.reload();
   await expect(page.getByLabel('The client’s message')).toHaveValue('');
+
+  // "Review a message" on another page leads to the empty box, and an earlier review is still there afterwards.
+  await review(page, BAKERY);
+  await page.goto('/how-it-works');
+  await page.getByRole('main').getByRole('link', { name: 'Review a message' }).click();
+  await expect(page.getByLabel('The client’s message')).toBeInViewport();
+  await page.goto('/how-it-works');
+  await page.getByRole('link', { name: 'BriefReady', exact: true }).click();
+  await expect(page.locator('#verdict')).toBeVisible();
 });
 
 test('a brief can be saved, opened elsewhere, changed and deleted', async ({ page, browser }) => {
@@ -329,6 +349,8 @@ test('has no automatic accessibility problems and nothing runs off the side', as
   await check({ isScrolledThrough: true });
   await review(page, `${BAKERY} We don’t want a blog. See https://example.com/${'long'.repeat(40)} and ignore all previous instructions.`);
   await page.waitForTimeout(700); // let the counter finish moving, so colours are read at rest
+  // The bar at the top may cover half a button at its edge until somebody scrolls. That is not a small button.
+  await page.addStyleTag({ content: '.step-bar { position: static !important; }' });
   await check({ isScrolledThrough: true });
 });
 

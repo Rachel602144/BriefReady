@@ -1,6 +1,6 @@
 'use client';
 
-import { answerFor } from '@/lib/brief/buildBrief';
+import { answerFor, openQuestions } from '@/lib/brief/buildBrief';
 import type { BriefChanges } from '@/lib/brief/changes';
 import { StarText } from './StarText';
 import type { PointCategory, PointStatus, Review, ReviewPoint } from '@/lib/review/types';
@@ -70,6 +70,11 @@ export function ReviewSection({ review, changes, activePointId, onShowQuote, onC
           );
         })}
       </div>
+      <p className="mt-9 text-center">
+        {openQuestions(review, changes).length > 0
+          ? <a href="#questions" className="button-main min-h-14 px-8 text-xl">Next: ask the client</a>
+          : <a href="#brief" className="button-main min-h-14 px-8 text-xl">Next: copy the brief</a>}
+      </p>
     </section>
   );
 }

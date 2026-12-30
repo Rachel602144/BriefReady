@@ -18,7 +18,7 @@ const review = reviewRequest(SAMPLE_REQUESTS[0]!.message, null);
 const QUESTIONS = review.questions.slice(0, 4);
 const PRICES = ['₹10,000', '₹25,000', '₹60,000'];
 const BREAK_MS = 260;
-const PLAIN_FOR_SECONDS = 9;
+const PLAIN_FOR_SECONDS = 5;
 
 /** Lets people make the mistake first: pricing a message that could mean 81 different jobs. */
 export function HeroGame() {
@@ -77,7 +77,8 @@ export function HeroGame() {
     <div data-plain-part>
     <section ref={section} aria-label="Example you can try" className="wide grid items-center gap-x-10 gap-y-8 pt-4 pb-14 lg:min-h-[calc(100dvh-4.5rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:pb-20 xl:grid-cols-[minmax(0,1fr)_minmax(0,31rem)]">
       <div>
-        <h1 ref={headline} data-plain-item tabIndex={-1} key={price === null ? 'ask' : next ? 'which' : 'done'} className="headline outline-none">
+        {price === null && <p data-plain-item className="land mb-5 max-w-2xl text-lg sm:text-xl">BriefReady turns vague client messages into clear briefs.</p>}
+        <h1 ref={headline} data-plain-item tabIndex={-1} key={price === null ? 'ask' : next ? 'which' : 'done'} className={`headline outline-none ${price === null ? 'headline-short' : ''}`}>
           {price === null
             ? <Words accent="What would you charge?">A client sends you this.</Words>
             : next ? <Words accent="For which project?">{`${price}.`}</Words> : <Words accent="what you are pricing." tone="leaf">Now you know</Words>}
@@ -118,7 +119,7 @@ export function HeroGame() {
           </>
         )}
         <p className={`mt-7 flex flex-wrap items-center gap-x-7 gap-y-3 text-lg ${price === null ? '' : 'on-sea'}`}>
-          <a href="#paste" data-plain-item className={price !== null && !next ? 'button-main px-6' : 'link-light'}>{price !== null && !next ? 'Try it on your own message' : 'Or paste your own message'}</a>
+          <a href="#paste" data-plain-item className={price === null ? 'button-second' : next ? 'link-light' : 'button-main px-6'}>{price !== null && !next ? 'Try it on your own message' : 'Or paste your own message'}</a>
           {price !== null && <button type="button" className="link-light" onClick={() => { setPrice(null); setAnswers({}); }}>Start again</button>}
         </p>
         </div>

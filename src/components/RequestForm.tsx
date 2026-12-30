@@ -45,12 +45,12 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
   return (
     <>
       {!isReading && <HeroGame />}
-      <section id="paste" aria-labelledby={`${fieldId}-title`} className="mx-auto flex max-w-5xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-dvh">
-        <h2 id={`${fieldId}-title`} className={`headline ${isReading ? '' : 'words-on-scroll'}`}>{isReading ? <Words accent="every word.">Reading</Words> : <Words accent="a real one.">Now paste</Words>}</h2>
-        <p className="mt-4 max-w-2xl text-xl text-mist" role="status">
+      <section id="paste" aria-labelledby={`${fieldId}-title`} className="mx-auto flex max-w-5xl flex-col justify-center px-4 py-14 sm:px-6 lg:min-h-dvh lg:py-8">
+        <h2 id={`${fieldId}-title`} className={`headline ${isReading ? '' : 'headline-short words-on-scroll'}`}>{isReading ? <Words accent="every word.">Reading</Words> : <Words accent="client message.">Paste a</Words>}</h2>
+        <p className="mt-4 max-w-3xl text-xl text-mist" role="status">
           {isReading
             ? isSlow ? 'Still reading. If the AI takes too long, BriefReady finishes with its built-in rules.' : 'Finding what the client said, then checking every quote.'
-            : 'See what is really agreed, with the client’s own words as proof, and what to ask before you give a price.'}
+            : 'See what is agreed, what is vague and what is missing, with the client’s own words as proof. Then send the questions and copy the brief.'}
         </p>
 
         {isReading ? (
@@ -60,13 +60,13 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
           </div>
         ) : (
           <>
-            <form onSubmit={submit} className="mt-8" noValidate>
+            <form onSubmit={submit} className="mt-6" noValidate>
               <label htmlFor={fieldId} className="font-semibold">The client’s message</label>
               <textarea
                 id={fieldId} value={message} onChange={(event) => onMessageChange(event.target.value)} onKeyDown={submitWithKeyboard}
                 rows={6} aria-invalid={Boolean(error) || tooLong} aria-describedby={`${fieldId}-help ${fieldId}-error`}
                 placeholder="Hi, I need a website for my…"
-                className="sheet mt-2 block w-full resize-y rounded-bl-sm p-5 text-xl placeholder:text-[#6b76a0]"
+                className="sheet mt-2 block h-[clamp(8rem,24dvh,13rem)] w-full resize-y rounded-bl-sm p-5 text-xl placeholder:text-[#6b76a0]"
               />
               <div id={`${fieldId}-error`} role="alert">
                 {(error || tooLong) && (
@@ -80,7 +80,7 @@ export function RequestForm({ message, isReading, isSlow, error, onMessageChange
                 <p id={`${fieldId}-help`} className="text-[0.9375rem] text-mist">{message.length.toLocaleString('en-IN')} of {MAX_REQUEST_LENGTH.toLocaleString('en-IN')} characters</p>
               </div>
             </form>
-            <p id={`${fieldId}-samples`} className="mt-8 font-semibold">No message yet? Review one of ours</p>
+            <p id={`${fieldId}-samples`} className="mt-7 font-semibold">No message yet? Review one of ours</p>
             <ul aria-labelledby={`${fieldId}-samples`} className="mt-3 flex flex-wrap gap-2">
               {SAMPLE_REQUESTS.map((sample) => (
                 <li key={sample.name}><button type="button" onClick={() => onSample(sample.message)} className="min-h-11 rounded-lg border border-white/45 bg-navy-raised/60 px-4 py-2 font-semibold hover:bg-white hover:text-ink">{sample.name}</button></li>

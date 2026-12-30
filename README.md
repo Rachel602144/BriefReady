@@ -22,6 +22,7 @@ Built for HackTheFuture, problem statement "BriefReady: Project Brief Review".
 - **"What would you charge?"** The home page lets you make the mistake first: price a 13-word message, then see the 81 projects it could mean.
 - **"How it works" follows one message under the sea.** An AI's seven claims come out of it, and three are lies. You can guess which. Then the real check runs in your browser: a real quote is the line that holds a claim up, and a claim without one sinks. No result is written down in advance.
 - **"One rule the AI can't break."** Anyone can play a lying AI and watch the false claim shatter, or not. It runs the same code as the real review.
+- **Nobody needs a walkthrough.** A bar with three steps, check the review, ask the client, copy the brief, stays in view and says what is still open. Every stage has a button to the next one.
 - One question at a time, answered with a tap or the keys 1, 2 and 3, or all of them as a list.
 - The first page looks like any plain white page. Pick a price and it breaks into 81 pieces, one for each project the message could mean.
 - The pieces become 81 glowing sheets on a night sea. Every answer sinks the ones that no longer fit. When one is left, the sun comes up. It is drawn live with WebGL and our own code, no 3D library. Without a graphics card, on a slow computer or with reduced motion, the page works the same with a plain sky.
@@ -77,7 +78,7 @@ Results, including what went wrong, are in [docs/TESTING.md](docs/TESTING.md). H
 
 ## Next: the three improvements for Round 3
 
-1. **81 to 1, as a live wall.** Today the 81 sheets on the sea all look alike. Next each one becomes a card you can read and compare, and every answer removes the ones that no longer fit.
+1. **The live wall: every possible project, written out.** Today BriefReady only counts the projects that still fit a message. You can't open one. The wall works each of them out for the client's own message: what gets built, what is left out, and which open question separates it from the others. Compare any two, or pick one and it fills in the brief. Every answer removes the ones that no longer fit.
 2. **A live client link.** The client answers by tapping on their own phone, with no app or account, and the brief updates. A history shows who decided what.
 3. **A scope change check.** Paste the client's next message after the brief is agreed, and see what is new, what changed and what contradicts it.
 

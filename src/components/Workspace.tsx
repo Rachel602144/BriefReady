@@ -11,6 +11,7 @@ import { QuestionStage } from './QuestionStage';
 import { RequestForm } from './RequestForm';
 import { ReviewSection } from './ReviewSection';
 import { SavePanel, type SaveState } from './SavePanel';
+import { StepBar } from './StepBar';
 
 const BROWSER_KEY = 'briefready:last-review';
 const DRAFT_KEY = 'briefready:draft';
@@ -80,11 +81,13 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
   const [origin, setOrigin] = useState('');
   const hasUnsavedChanges = useRef(false);
   const shouldShowVerdict = useRef(false);
+  const shouldShowForm = useRef(false);
 
   useEffect(() => {
     setOrigin(window.location.origin);
     if (saved) return;
-    const kept = browserCopy.read();
+    // "Review a message" always leads to the empty box, also when an earlier review is kept in this browser.
+    const kept = window.location.hash === '#paste' ? null : browserCopy.read();
     if (kept) {
       setReview(kept.review);
       setChanges(kept.changes);
@@ -99,6 +102,17 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
     window.scrollTo({ top: 0 });
     document.getElementById('verdict')?.focus({ preventScroll: true });
   }, [review]);
+
+  const hasReview = review !== null;
+  useEffect(() => {
+    if (!hasReview) {
+      if (shouldShowForm.current) document.getElementById('paste')?.scrollIntoView();
+      shouldShowForm.current = false;
+      return undefined;
+    }
+    document.documentElement.dataset.review = 'on';
+    return () => { delete document.documentElement.dataset.review; };
+  }, [hasReview]);
 
   const updateChanges = useCallback((update: (current: BriefChanges) => BriefChanges) => {
     hasUnsavedChanges.current = true;
@@ -156,12 +170,12 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
     }
     browserCopy.clear();
     draft.write('');
+    shouldShowForm.current = true;
     setReview(null);
     setChanges(NO_CHANGES);
     setMessage('');
     setBriefId(null);
     setSaveState({ kind: 'not_saved' });
-    window.scrollTo({ top: 0 });
   };
 
   const save = async () => {
@@ -211,6 +225,7 @@ export function Workspace({ canSave, saved }: WorkspaceProps) {
 
   return (
     <>
+      <StepBar review={review} changes={changes} />
       <MessageBand review={review} changes={changes} activePointId={activePointId} isReading={isReading} onSelectPoint={showPoint} onRetryWithAi={() => void startReview(review.request)} onStartOver={startOver} />
       <div className="wide py-8 lg:py-10">
         {error && <p role="alert" className="mb-6 rounded-lg bg-rose-wash px-4 py-3 font-semibold text-rose-deep">{error}</p>}

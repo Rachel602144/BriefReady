@@ -54,7 +54,7 @@ export function BriefSection({ review, changes, onChange }: BriefSectionProps) {
   const tick = (id: string, isTicked: boolean) => onChange((current) => ({ ...current, tickedItems: isTicked ? [...current.tickedItems, id] : current.tickedItems.filter((item) => item !== id) }));
 
   return (
-    <section id="brief" aria-labelledby="brief-title" className="flex flex-col lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)]">
+    <section id="brief" aria-labelledby="brief-title" className="flex flex-col lg:sticky lg:top-[5.25rem] lg:max-h-[calc(100dvh-6.25rem)]">
       <div className="flex items-start justify-between gap-4 print:hidden">
         <h2 id="brief-title" className="text-2xl sm:text-3xl">3. The brief writes itself</h2>
         <p className="shrink-0 pt-1 font-semibold max-lg:hidden">{critical > 0 ? `${critical} critical open` : important > 0 ? `${important} important open` : 'Ready to price'}</p>
